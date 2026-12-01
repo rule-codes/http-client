@@ -1,0 +1,8 @@
+description: "An HTTP client as a value: a request in, a response out, sent in process or through the browser's fetch."
+topics:
+  - foundations
+  - http
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: compositions
