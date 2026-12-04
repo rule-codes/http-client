@@ -76,17 +76,17 @@ let package = Package(
                 .product(
                     name: "AsyncHTTPClient",
                     package: "async-http-client",
-                    condition: .when(platforms: network, traits: ["AsyncHTTPClient"])
+                    condition: .when(platforms: network)
                 ),
                 .product(
                     name: "NIOCore",
                     package: "swift-nio",
-                    condition: .when(platforms: network, traits: ["AsyncHTTPClient"])
+                    condition: .when(platforms: network)
                 ),
                 .product(
                     name: "NIOHTTP1",
                     package: "swift-nio",
-                    condition: .when(platforms: network, traits: ["AsyncHTTPClient"])
+                    condition: .when(platforms: network)
                 ),
             ]
         ),
@@ -151,17 +151,17 @@ let package = Package(
                 .product(
                     name: "NIOCore",
                     package: "swift-nio",
-                    condition: .when(platforms: network, traits: ["AsyncHTTPClient"])
+                    condition: .when(platforms: network)
                 ),
                 .product(
                     name: "NIOPosix",
                     package: "swift-nio",
-                    condition: .when(platforms: network, traits: ["AsyncHTTPClient"])
+                    condition: .when(platforms: network)
                 ),
                 .product(
                     name: "NIOHTTP1",
                     package: "swift-nio",
-                    condition: .when(platforms: network, traits: ["AsyncHTTPClient"])
+                    condition: .when(platforms: network)
                 ),
             ]
         ),
