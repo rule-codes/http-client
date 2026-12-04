@@ -59,8 +59,7 @@
             chunk.yield(.success(data.map(Byte.init(bitPattern:))))
         }
 
-        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
-            // Ignored when the status and headers came already.
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Swift.Error)?) {
             answer.yield(.failure(.unreachable))
             answer.finish()
             if error != nil { chunk.yield(.failure(.interrupted)) }
