@@ -3,7 +3,7 @@
     import Foundation
     import HTTP
     import HTTP_Client
-    import RFC_9110
+    import IETF_RFC_9110
 
     extension HTTP.Client {
         /// The URLSession delegate of one streamed request. It hands over the status and headers

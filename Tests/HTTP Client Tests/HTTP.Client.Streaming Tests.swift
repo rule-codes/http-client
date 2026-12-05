@@ -1,7 +1,7 @@
 import Byte
 import HTTP
 import HTTP_Client
-import RFC_9110
+import IETF_RFC_9110
 import Testing
 
 extension HTTP.Client.Streaming {

@@ -42,7 +42,7 @@ let package = Package(
             name: "HTTP Client",
             dependencies: [
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
@@ -51,7 +51,7 @@ let package = Package(
             dependencies: [
                 .target(name: "HTTP Client"),
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
             ],
             swiftSettings: [.enableExperimentalFeature("Extern")]
@@ -61,7 +61,7 @@ let package = Package(
             dependencies: [
                 .target(name: "HTTP Client"),
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
@@ -70,7 +70,7 @@ let package = Package(
             dependencies: [
                 .target(name: "HTTP Client"),
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(
@@ -95,11 +95,11 @@ let package = Package(
             dependencies: [
                 .target(name: "HTTP Client"),
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "RFC 1035", package: "ietf-rfc-1035"),
-                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "RFC 6890", package: "ietf-rfc-6890"),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 6890", package: "ietf-rfc-6890"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "Domain Name System", package: "domain-name-system"),
             ]
@@ -110,7 +110,7 @@ let package = Package(
                 .target(name: "HTTP Client"),
                 .target(name: "HTTP Client Fetch"),
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
@@ -120,7 +120,7 @@ let package = Package(
                 .target(name: "HTTP Client"),
                 .target(name: "HTTP Client Foundation Integration"),
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
@@ -130,11 +130,11 @@ let package = Package(
                 .target(name: "HTTP Client"),
                 .target(name: "HTTP Client Public"),
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "RFC 1035", package: "ietf-rfc-1035"),
-                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "RFC 6890", package: "ietf-rfc-6890"),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 6890", package: "ietf-rfc-6890"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "Domain Name System", package: "domain-name-system"),
             ]
@@ -145,7 +145,7 @@ let package = Package(
                 .target(name: "HTTP Client"),
                 .target(name: "HTTP Client Network"),
                 .product(name: "HTTP", package: "http-router"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(

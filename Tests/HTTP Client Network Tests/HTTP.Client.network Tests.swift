@@ -7,7 +7,7 @@
     import NIOCore
     import NIOHTTP1
     import NIOPosix
-    import RFC_9110
+    import IETF_RFC_9110
     import Testing
 
     extension HTTP.Client {

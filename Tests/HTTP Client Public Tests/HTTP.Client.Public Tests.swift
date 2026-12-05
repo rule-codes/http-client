@@ -5,9 +5,9 @@
     import HTTP_Client
     import HTTP_Client_Public
     import IP_Address
-    import RFC_1035
-    import RFC_3986
-    import RFC_9110
+    import IETF_RFC_1035
+    import IETF_RFC_3986
+    import IETF_RFC_9110
     import Testing
 
     extension HTTP.Client.Public {

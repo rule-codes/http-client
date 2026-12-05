@@ -2,7 +2,7 @@
     public import Byte
     public import HTTP
     public import HTTP_Client
-    public import RFC_9110
+    public import IETF_RFC_9110
 
     extension HTTP.Client {
         public static var fetch: Self {

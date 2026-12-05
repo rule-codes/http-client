@@ -1,6 +1,6 @@
 public import Byte
 public import HTTP
-public import RFC_9110
+public import IETF_RFC_9110
 
 extension HTTP {
     public struct Client: Sendable {

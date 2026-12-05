@@ -4,10 +4,10 @@
     public import HTTP
     public import HTTP_Client
     public import IP_Address
-    import RFC_1035
-    public import RFC_3986
-    import RFC_6890
-    public import RFC_9110
+    import IETF_RFC_1035
+    public import IETF_RFC_3986
+    import IETF_RFC_6890
+    public import IETF_RFC_9110
 
     extension HTTP.Client {
         /// A client that fetches public pages only.

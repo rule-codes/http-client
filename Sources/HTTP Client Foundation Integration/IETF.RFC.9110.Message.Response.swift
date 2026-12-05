@@ -2,7 +2,7 @@
     public import Foundation
     public import HTTP
     public import HTTP_Client
-    public import RFC_9110
+    public import IETF_RFC_9110
 
     extension IETF.RFC.`9110`.Message.Response {
         /// The status and header fields of `response`, with `content`.

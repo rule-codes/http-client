@@ -5,7 +5,7 @@
     public import HTTP_Client
     import NIOCore
     import NIOHTTP1
-    import RFC_9110
+    import IETF_RFC_9110
 
     extension HTTP.Client.Streaming {
         /// A streaming client over the network that waits for the status and headers on the continuous clock.

@@ -6,7 +6,7 @@
     public import HTTP_Client
     import NIOCore
     import NIOHTTP1
-    import RFC_9110
+    import IETF_RFC_9110
 
     extension HTTP.Client {
         /// A client over the network that waits for its answer on the continuous clock.
