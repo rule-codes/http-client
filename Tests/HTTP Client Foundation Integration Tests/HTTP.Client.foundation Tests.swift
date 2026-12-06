@@ -178,9 +178,9 @@
                 static let stopping = AsyncStream<Void>.makeStream()
                 static var stopped: AsyncStream<Void> { stopping.stream }
 
-                override class func canInit(with request: URLRequest) -> Bool { true }
+                override static func canInit(with request: URLRequest) -> Bool { true }
 
-                override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+                override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
                 override func startLoading() {
                     guard let client, let url = request.url else { return }
