@@ -29,16 +29,16 @@
         static let resolver = Stub(table: [
             "example.com": [Self.v4(93, 184, 215, 14)],
             "www.example.com": [
-                Self.v4(93, 184, 215, 15), .v6(IPv6.Address(0x2606, 0x2800, 0x21f, 0xcb07, 0, 0, 0, 0x6820)),
+                Self.v4(93, 184, 215, 15), .v6(IETF.RFC.`4291`.IPv6.Address(0x2606, 0x2800, 0x21f, 0xcb07, 0, 0, 0, 0x6820)),
             ],
             "intranet.example.com": [Self.v4(10, 0, 0, 7)],
             "mixed.example.com": [
-                Self.v4(93, 184, 215, 16), .v6(IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 1)),
+                Self.v4(93, 184, 215, 16), .v6(IETF.RFC.`4291`.IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 1)),
             ],
         ])
 
         static func v4(_ a: UInt8, _ b: UInt8, _ c: UInt8, _ d: UInt8) -> IP.Address {
-            .v4(IPv4.Address(Byte(bitPattern: a), Byte(bitPattern: b), Byte(bitPattern: c), Byte(bitPattern: d)))
+            .v4(IETF.RFC.`791`.IPv4.Address(Byte(bitPattern: a), Byte(bitPattern: b), Byte(bitPattern: c), Byte(bitPattern: d)))
         }
 
         static func bytes(_ text: String) -> [Byte] { Array(text.utf8).map { Byte(bitPattern: $0) } }
@@ -128,12 +128,12 @@
 
         @Test func `a host with any link-local address is refused`() async {
             await #expect(
-                throws: HTTP.Client.Public.Error.restricted(.v6(IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 1)))
+                throws: HTTP.Client.Public.Error.restricted(.v6(IETF.RFC.`4291`.IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 1)))
             ) {
                 try await Self.client().get(Self.uri("http://mixed.example.com/"))
             }
             await #expect(
-                throws: HTTP.Client.Public.Error.restricted(.v6(IPv6.Address(0, 0, 0, 0, 0, 0, 0, 1)))
+                throws: HTTP.Client.Public.Error.restricted(.v6(IETF.RFC.`4291`.IPv6.Address(0, 0, 0, 0, 0, 0, 0, 1)))
             ) {
                 try await Self.client().get(Self.uri("http://[::1]/"))
             }
