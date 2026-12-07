@@ -12,16 +12,8 @@
     }
 
     extension HTTP.Client.Network {
-        static let client = HTTPClient(
-            eventLoopGroupProvider: .singleton,
-            configuration: HTTPClient.Configuration(
-                redirectConfiguration: .disallow,
-                timeout: .init(connect: .seconds(5), read: .seconds(10))
-            )
-        )
-
-        /// The pool for streamed answers: a connection has 5 seconds, and a read has no limit,
-        /// because a streamed body may be silent for any time between two chunks.
+        /// The one pool: a connection has 5 seconds, and a read has no limit of its own. A whole answer is bound
+        /// by its caller's timeout, and a streamed body may be silent for any time between two chunks.
         static let streaming = HTTPClient(
             eventLoopGroupProvider: .singleton,
             configuration: HTTPClient.Configuration(

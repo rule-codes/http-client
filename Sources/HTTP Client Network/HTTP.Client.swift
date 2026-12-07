@@ -26,7 +26,7 @@
                 do {
                     return try await withThrowingTaskGroup(of: IETF.RFC.`9110`.Message.Response<[Byte]>?.self) { group in
                         group.addTask {
-                            let response = try await Network.client.execute(outgoing, deadline: deadline)
+                            let response = try await Network.streaming.execute(outgoing, deadline: deadline)
                             var body: [Byte] = []
                             for try await chunk in response.body {
                                 body.append(
