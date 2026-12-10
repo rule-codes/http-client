@@ -1,0 +1,111 @@
+import Byte
+import HTTP
+import HTTP_Client
+import IETF_RFC_3986
+import IETF_RFC_9110
+import Synchronization
+import Testing
+
+extension HTTP.Client {
+    @Suite struct Wrappers {}
+}
+
+extension HTTP.Client.Wrappers {
+    typealias Request = IETF.RFC.`9110`.Message.Request<[Byte]>
+
+    typealias Response = IETF.RFC.`9110`.Message.Response<[Byte]>
+
+    final class Seen: Sendable {
+        let requests = Mutex<[Request]>([])
+
+        var all: [Request] { requests.withLock { $0 } }
+
+        var client: HTTP.Client {
+            HTTP.Client.answered { request in
+                self.requests.withLock { $0.append(request) }
+                return Response(status: .ok, content: Self.bytes("ok"))
+            }
+        }
+
+        static func bytes(_ text: String) -> [Byte] { Array(text.utf8).map { Byte(bitPattern: $0) } }
+    }
+
+    static func get(_ target: String, headers: IETF.RFC.`9110`.Message.Headers = []) -> Request {
+        Request(method: .get, target: IETF.RFC.`9110`.Target(unchecked: target), headers: headers)
+    }
+
+    static func both(_ client: HTTP.Client, _ request: Request) async throws {
+        _ = try await client.send(request)
+        _ = try await client.stream(request)
+    }
+}
+
+extension HTTP.Client.Wrappers {
+    @Suite struct Unit {
+        typealias Wrappers = HTTP.Client.Wrappers
+
+        @Test func `a client built from a send function streams the whole response as one chunk`() async throws {
+            let client = HTTP.Client.answered { _ in
+                Wrappers.Response(status: 201, content: Wrappers.Seen.bytes("abc"))
+            }
+            let response = try await client.stream(Wrappers.get("/a"))
+            var chunks: [[Byte]] = []
+            if let body = response.content {
+                for try await chunk in body { chunks.append(chunk) }
+            }
+            #expect(response.status.code == 201)
+            #expect(chunks == [Wrappers.Seen.bytes("abc")])
+        }
+
+        @Test func `a client built from a streaming client sends by joining the chunks`() async throws {
+            let client = HTTP.Client(
+                streaming: .answered { _ in
+                    IETF.RFC.`9110`.Message.Response(
+                        status: .ok,
+                        content: HTTP.Client.Body(chunks: ["ab", "", "c"].map(Wrappers.Seen.bytes))
+                    )
+                }
+            )
+            let response = try await client.send(Wrappers.get("/a"))
+            #expect(response.content == Wrappers.Seen.bytes("abc"))
+        }
+
+        @Test func `a client pointed at an origin resolves an origin-form target against it, for send and for stream`() async throws {
+            let seen = Wrappers.Seen()
+            let client = seen.client.origin(try IETF.RFC.`3986`.URI("https://api.example.com"))
+            try await Wrappers.both(client, Wrappers.get("/orders?limit=2"))
+            #expect(seen.all.map(\.target.reference) == ["https://api.example.com/orders?limit=2", "https://api.example.com/orders?limit=2"])
+        }
+
+        @Test func `a client pointed at an origin refuses a target that is an address of its own`() async throws {
+            let seen = Wrappers.Seen()
+            let client = try seen.client.bearer("secret").origin(try IETF.RFC.`3986`.URI("https://api.example.com"))
+            let foreign = Wrappers.get("https://elsewhere.example.org/orders")
+            await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.send(foreign) }
+            await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.stream(foreign) }
+            #expect(seen.all.isEmpty)
+        }
+
+        @Test func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
+            let seen = Wrappers.Seen()
+            let client = try seen.client.bearer("t0ken")
+            let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Basic abc"))
+            try await Wrappers.both(client, Wrappers.get("/a", headers: [theirs]))
+            #expect(seen.all.map { $0.headers[.authorization].map(\.rawValue) } == [["Bearer t0ken"], ["Bearer t0ken"]])
+        }
+
+        @Test func `a bearer token that cannot be a field value is refused when the client is built`() {
+            #expect(throws: IETF.RFC.`9110`.Field.Error.self) { _ = try Wrappers.Seen().client.bearer("a\r\nb") }
+        }
+
+        @Test func `a client with a fixed header adds it, and keeps a header of that name that the request has`() async throws {
+            let seen = Wrappers.Seen()
+            let name = IETF.RFC.`9110`.Field.Name(unchecked: "X-Version")
+            let client = seen.client.header(IETF.RFC.`9110`.Field(name: name, value: .init(unchecked: "2026-12")))
+            try await Wrappers.both(client, Wrappers.get("/a"))
+            let own = IETF.RFC.`9110`.Field(name: name, value: .init(unchecked: "mine"))
+            try await Wrappers.both(client, Wrappers.get("/a", headers: [own]))
+            #expect(seen.all.map { $0.headers[name].map(\.rawValue) } == [["2026-12"], ["2026-12"], ["mine"], ["mine"]])
+        }
+    }
+}

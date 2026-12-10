@@ -19,13 +19,37 @@ let package = Package(
         .library(name: "HTTP Client Foundation Integration", targets: ["HTTP Client Foundation Integration"]),
         .library(name: "HTTP Client Network", targets: ["HTTP Client Network"]),
         .library(name: "HTTP Client Public", targets: ["HTTP Client Public"]),
+        .library(name: "HTTP Client Interface", targets: ["HTTP Client Interface"]),
+        .library(name: "HTTP Client Rate", targets: ["HTTP Client Rate"]),
     ],
     traits: [
+        .trait(name: "Interface", description: "HTTP Client Interface: a client is a transport of http-router, so an interface is built over it"),
+        .trait(name: "Rate", description: "HTTP Client Rate: a client that keeps under a rate and a client that retries a refused request, over rate"),
         .trait(name: "AsyncHTTPClient", description: "A network transport for macOS and Linux, over AsyncHTTPClient"),
         .trait(name: "Public", description: "A client that fetches public pages only, over a DNS resolver and the RFC 6890 ranges"),
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/http-router", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/http-router",
+            branch: "main",
+            traits: [
+                .defaults,
+                .trait(name: "Interface", condition: .when(traits: ["Interface"])),
+                .trait(name: "Either", condition: .when(traits: ["Interface"])),
+                .trait(name: "Form", condition: .when(traits: ["Interface"])),
+                .trait(name: "JSON", condition: .when(traits: ["Interface"])),
+            ]
+        ),
+        .package(url: "https://github.com/rule-codes/rate", branch: "main"),
+        .package(url: "https://github.com/rule-codes/clock", branch: "main"),
+        .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
+        .package(url: "https://github.com/rule-codes/coder", branch: "main"),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/form", branch: "main"),
+        .package(url: "https://github.com/rule-codes/interface", branch: "main"),
+        .package(url: "https://github.com/rule-codes/json", branch: "main"),
+        .package(url: "https://github.com/rule-codes/parser", branch: "main"),
+        .package(url: "https://github.com/rule-codes/serializer", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-1035", branch: "main"),
@@ -43,6 +67,7 @@ let package = Package(
             dependencies: [
                 .product(name: "HTTP", package: "http-router"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
@@ -104,6 +129,70 @@ let package = Package(
                 .product(name: "Domain Name System", package: "domain-name-system"),
             ]
         ),
+        .target(
+            name: "HTTP Client Interface",
+            dependencies: [
+                .target(name: "HTTP Client"),
+                .product(name: "HTTP", package: "http-router"),
+                .product(name: "HTTP Router Interface", package: "http-router"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Byte", package: "byte"),
+            ]
+        ),
+        .target(
+            name: "HTTP Client Rate",
+            dependencies: [
+                .target(name: "HTTP Client"),
+                .product(name: "HTTP", package: "http-router"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Rate", package: "rate"),
+                .product(name: "Clock Concurrency", package: "clock"),
+                .product(name: "Clock Rate Limiter", package: "clock"),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Client Interface Tests",
+            dependencies: [
+                .target(name: "HTTP Client"),
+                .target(name: "HTTP Client Interface"),
+                .product(name: "HTTP", package: "http-router"),
+                .product(name: "HTTP Router", package: "http-router"),
+                .product(name: "HTTP Router Interface", package: "http-router"),
+                .product(name: "HTTP Router Form", package: "http-router"),
+                .product(name: "HTTP Router JSON", package: "http-router"),
+                .product(name: "HTTP Router Reply", package: "http-router"),
+                .product(name: "WHATWG HTML", package: "whatwg-html"),
+                .product(name: "WHATWG HTML Server Sent Events", package: "whatwg-html"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Either", package: "either"),
+                .product(name: "Form", package: "form"),
+                .product(name: "Form Macros", package: "form"),
+                .product(name: "Interface", package: "interface"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "JSON", package: "json"),
+                .product(name: "JSON Macros", package: "json"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "Serializer", package: "serializer"),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Client Rate Tests",
+            dependencies: [
+                .target(name: "HTTP Client"),
+                .target(name: "HTTP Client Rate"),
+                .product(name: "HTTP", package: "http-router"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Rate", package: "rate"),
+                .product(name: "Clock Concurrency", package: "clock"),
+                .product(name: "Clock Rate Limiter", package: "clock"),
+            ]
+        ),
         .testTarget(
             name: "HTTP Client Tests",
             dependencies: [
@@ -111,6 +200,7 @@ let package = Package(
                 .target(name: "HTTP Client Fetch"),
                 .product(name: "HTTP", package: "http-router"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),

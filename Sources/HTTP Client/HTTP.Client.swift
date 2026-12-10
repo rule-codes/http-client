@@ -1,23 +1,79 @@
 public import Byte
 public import HTTP
+public import IETF_RFC_3986
 public import IETF_RFC_9110
 
 extension HTTP {
-    public struct Client: Sendable {
-        public let send:
-            @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) ->
-                IETF.RFC.`9110`.Message.Response<
-                    [Byte]
-                >
+    @frozen public struct Client: Sendable {
+        let sending: @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]>
+
+        public let streaming: HTTP.Client.Streaming
 
         public init(
-            send:
-                @escaping @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) ->
-                IETF.RFC.`9110`
-                .Message.Response<[Byte]>
+            send: @escaping @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]>,
+            streaming: HTTP.Client.Streaming
         ) {
-            self.send = send
+            self.sending = send
+            self.streaming = streaming
         }
+    }
+}
+
+extension HTTP.Client {
+    public init(
+        send: @escaping @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]>
+    ) {
+        self.init(
+            send: send,
+            streaming: HTTP.Client.Streaming { request throws(HTTP.Client.Error) in
+                let response = try await send(request)
+                return IETF.RFC.`9110`.Message.Response(
+                    status: response.status,
+                    reason: response.reason,
+                    headers: response.headers,
+                    content: response.content.map { HTTP.Client.Body(chunks: [$0]) },
+                    trailers: response.trailers
+                )
+            }
+        )
+    }
+
+    public init(streaming: HTTP.Client.Streaming) {
+        self.init(
+            send: { request throws(HTTP.Client.Error) in
+                let response = try await streaming.send(request)
+                var content: [Byte]?
+                if let body = response.content {
+                    var whole: [Byte] = []
+                    for try await chunk in body {
+                        whole.append(contentsOf: chunk)
+                    }
+                    content = whole
+                }
+                return IETF.RFC.`9110`.Message.Response(
+                    status: response.status,
+                    reason: response.reason,
+                    headers: response.headers,
+                    content: content,
+                    trailers: response.trailers
+                )
+            },
+            streaming: streaming
+        )
+    }
+}
+
+extension HTTP.Client {
+    public func send(
+        _ request: IETF.RFC.`9110`.Message.Request<[Byte]>
+    ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
+        try await sending(request)
+    }
+
+    public func stream(
+        _ request: IETF.RFC.`9110`.Message.Request<[Byte]>
+    ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<HTTP.Client.Body> {
+        try await streaming.send(request)
     }
 }
 
@@ -27,6 +83,60 @@ extension HTTP.Client {
     ) -> Self {
         Self { request throws(HTTP.Client.Error) in
             await answer(request)
+        }
+    }
+}
+
+extension HTTP.Client {
+    public func bearer(_ token: String) throws(IETF.RFC.`9110`.Field.Error) -> Self {
+        let field = IETF.RFC.`9110`.Field(name: .authorization, value: try .init("Bearer " + token))
+        return prepared { request throws(HTTP.Client.Error) in
+            var request = request
+            request.headers.remove(.authorization)
+            request.headers.append(field)
+            return request
+        }
+    }
+}
+
+extension HTTP.Client {
+    public func header(_ field: IETF.RFC.`9110`.Field) -> Self {
+        prepared { request throws(HTTP.Client.Error) in
+            guard request.headers[field.name].isEmpty else { return request }
+            var request = request
+            request.headers.append(field)
+            return request
+        }
+    }
+}
+
+extension HTTP.Client {
+    public func prepared(
+        by prepare: @escaping @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Request<[Byte]>
+    ) -> Self {
+        let streaming = self.streaming
+        return Self(
+            send: { [sending] request throws(HTTP.Client.Error) in
+                try await sending(prepare(request))
+            },
+            streaming: HTTP.Client.Streaming { request throws(HTTP.Client.Error) in
+                try await streaming.send(prepare(request))
+            }
+        )
+    }
+}
+
+extension HTTP.Client {
+    public func origin(_ origin: IETF.RFC.`3986`.URI) -> Self {
+        prepared { request throws(HTTP.Client.Error) in
+            guard case .origin = request.target, let reference = request.target.reference else { throw .malformed }
+            var request = request
+            do {
+                request.target = .resource(try origin.resolve(reference))
+            } catch {
+                throw .malformed
+            }
+            return request
         }
     }
 }
