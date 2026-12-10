@@ -10,18 +10,10 @@
     public import IETF_RFC_9110
 
     extension HTTP.Client {
-        /// A client that fetches public pages only.
-        ///
-        /// Each address it sends to, the first one and every redirect target, must be
-        /// `http` or `https`, must hold no user information, and must have a host whose
-        /// every address is globally reachable under RFC 6890.
-        public struct Public: Sendable {
+        @frozen public struct Public: Sendable {
             public let client: HTTP.Client
-            /// The most redirects one fetch follows.
             public let redirects: Cardinal
-            /// The most bytes of the body the fetch returns.
             public let size: Index<Byte>.Count
-            /// The media types a final response may have, compared by type and subtype, ignoring case and parameters.
             public let media: [IETF.RFC.`9110`.MediaType]
             let resolve: @Sendable (DNS.Query) async -> [IP.Address]?
 
@@ -48,9 +40,6 @@
     }
 
     extension HTTP.Client.Public {
-        /// Sends `GET` for `address` and follows redirects, admitting every address again.
-        ///
-        /// The same `headers` go with every request. The final response's body is cut to `size` bytes.
         public func get(
             _ address: IETF.RFC.`3986`.URI,
             headers: IETF.RFC.`9110`.Message.Headers = []

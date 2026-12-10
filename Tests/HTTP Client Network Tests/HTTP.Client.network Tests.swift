@@ -71,7 +71,6 @@
                     let (bytes, failure) = await Local.read(response.content) { chunks += 1 }
                     #expect(failure == nil)
                     #expect(chunks > 1)
-                    // Byte `i` of the body is `i mod 251`, so a lost, repeated or moved chunk shows.
                     #expect(bytes.count == Local.large)
                     #expect(bytes.enumerated().allSatisfy { $0.element.bitPattern == UInt8($0.offset % 251) })
                 }
@@ -85,8 +84,6 @@
                 let (closed, close) = AsyncStream<Void>.makeStream()
                 try await Local.serve(
                     { port in
-                        // `/endless` sends one chunk and never ends its body, so `send` returning shows
-                        // that the status and headers come first.
                         let reader = Task { () async -> (bytes: [Byte], failure: HTTP.Client.Error?) in
                             do throws(HTTP.Client.Error) {
                                 let response = try await HTTP.Client.Streaming.network(timeout: .seconds(10))
@@ -126,12 +123,6 @@
                 }
             }
 
-            /// A server on a local port that answers `/redirect` with a 302 to `/target`,
-            /// and `/large` with `Local.large` bytes of `a`, sent in many chunks.
-            ///
-            /// For streaming: `/stream` answers three events without a length, each flushed on its own;
-            /// `/counted` answers `Local.large` bytes, byte `i` being `i mod 251`; `/endless` answers one
-            /// chunk and never ends its body; `/broken` promises 100 bytes, sends 10 and closes.
             enum Local {
                 static let large = 64 * 1024
 
@@ -146,7 +137,6 @@
                     )
                 }
 
-                /// Reads `body` to its end or its failure, and tells `each` about every chunk.
                 static func read(
                     _ body: HTTP.Client.Body?,
                     each: () -> Void = {}
@@ -164,7 +154,6 @@
                     }
                 }
 
-                /// A port that was free a moment ago: bound and closed again.
                 static func unused() async throws -> Int {
                     let channel = try await ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
                         .bind(host: "127.0.0.1", port: 0)
@@ -174,7 +163,6 @@
                     return port
                 }
 
-                /// `closed` runs each time a connection to the server goes away.
                 static func serve(
                     _ body: (Int) async throws -> Void,
                     closed: @escaping @Sendable () -> Void = {}

@@ -6,11 +6,6 @@
     import IETF_RFC_9110
 
     extension HTTP.Client.Streaming {
-        /// A streaming client over URLSession.
-        ///
-        /// A relative request target resolves against `base`. `timeout` is the longest silence:
-        /// before the status and headers, and between two chunks of the body. No redirect is
-        /// followed. The body comes in the chunks URLSession delivers.
         public static func foundation(
             relativeTo base: URL? = nil,
             session: URLSession = .shared,

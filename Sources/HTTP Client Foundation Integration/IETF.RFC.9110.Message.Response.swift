@@ -5,9 +5,6 @@
     public import IETF_RFC_9110
 
     extension IETF.RFC.`9110`.Message.Response {
-        /// The status and header fields of `response`, with `content`.
-        ///
-        /// Throws `.malformed` when `response` is not an HTTP response.
         public init(_ response: URLResponse, content: Content) throws(HTTP.Client.Error) {
             guard let response = response as? HTTPURLResponse else { throw .malformed }
             var headers = IETF.RFC.`9110`.Message.Headers()

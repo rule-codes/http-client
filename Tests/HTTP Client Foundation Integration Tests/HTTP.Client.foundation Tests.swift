@@ -29,7 +29,6 @@
                 IETF.RFC.`9110`.Message.Request(method: .get, target: IETF.RFC.`9110`.Target(unchecked: path))
             }
 
-            /// Reads `body` to its end or its failure, and tells `each` about every chunk.
             static func read(
                 _ body: HTTP.Client.Body?,
                 each: () -> Void = {}
@@ -138,8 +137,6 @@
 
             @Test(.timeLimit(.minutes(1)))
             func `the answer comes before the body ends, and cancelling the reading task stops the request`() async {
-                // `/endless` sends one chunk and never ends its body, so `send` returning shows that
-                // the status and headers come first.
                 let (arrived, first) = AsyncStream<Void>.makeStream()
                 let reader = Task { () async -> (bytes: [Byte], failure: HTTP.Client.Error?) in
                     do throws(HTTP.Client.Error) {
@@ -162,12 +159,6 @@
                 for await _ in Stub.stopped { break }
             }
 
-            /// An in-process URL loader for the session `Stub.session`.
-            ///
-            /// `/echo` answers 200 with the request's method as `X-Method`, its `X-Asked` field and its
-            /// body; `/missing` answers 404 with `gone`; `/stream` answers three events, each loaded on
-            /// its own; `/broken` loads 10 bytes and then fails; `/endless` loads one chunk and never ends,
-            /// and tells `stopped` when it is stopped; `/unreachable` fails before any answer.
             final class Stub: URLProtocol, @unchecked Sendable {
                 static let session: URLSession = {
                     let configuration = URLSessionConfiguration.ephemeral
@@ -235,7 +226,6 @@
                     fields: [String: String],
                     chunks: [Data]
                 ) {
-                    // URLSession holds back an answer with no Content-Type until it can guess one.
                     var fields = fields
                     if fields["Content-Type"] == nil { fields["Content-Type"] = "application/octet-stream" }
                     guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: fields)
@@ -246,7 +236,6 @@
                     }
                 }
 
-                /// The request's body, which URLSession hands to a loader as a stream.
                 private func body() -> Data {
                     if let body = request.httpBody { return body }
                     guard let stream = request.httpBodyStream else { return Data() }

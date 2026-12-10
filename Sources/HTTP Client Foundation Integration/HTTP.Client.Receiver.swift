@@ -6,9 +6,6 @@
     import IETF_RFC_9110
 
     extension HTTP.Client {
-        /// The URLSession delegate of one streamed request. It hands over the status and headers
-        /// once, as `answers`, and then each chunk of the body as URLSession delivers it, as `body`.
-        /// It follows no redirect: the 3xx answer comes back as it is.
         final class Receiver: NSObject, Sendable {
             let answers: AsyncStream<Result<IETF.RFC.`9110`.Message.Response<HTTP.Client.Body>, HTTP.Client.Error>>
             let answer: AsyncStream<Result<IETF.RFC.`9110`.Message.Response<HTTP.Client.Body>, HTTP.Client.Error>>.Continuation

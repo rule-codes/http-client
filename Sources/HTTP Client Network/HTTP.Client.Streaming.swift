@@ -8,14 +8,10 @@
     import IETF_RFC_9110
 
     extension HTTP.Client.Streaming {
-        /// A streaming client over the network that waits for the status and headers on the continuous clock.
         public static func network(timeout: Duration) -> Self {
             network(timeout: timeout, clock: ContinuousClock())
         }
 
-        /// A streaming client over the network.
-        ///
-        /// `timeout` is the longest wait for the status and headers. The body has no limit of time or size.
         public static func network(
             timeout: Duration,
             clock: some Clock<Duration>

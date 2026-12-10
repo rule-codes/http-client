@@ -63,7 +63,6 @@
             )
         }
 
-        /// `/hop/N` redirects to `/hop/N-1`; `/hop/0` is the page.
         static let site = HTTP.Client.answered { request in
             guard let path = request.target.path?.description else {
                 return IETF.RFC.`9110`.Message.Response(status: .badRequest)

@@ -6,10 +6,6 @@
     public import IETF_RFC_9110
 
     extension URLRequest {
-        /// The URLSession request for `request`, its target resolved against `base`.
-        ///
-        /// The `Host` field is left out, because URLSession writes it from the URL. Throws
-        /// `.malformed` when the target has no reference or does not resolve to a URL with a scheme.
         public init(_ request: IETF.RFC.`9110`.Message.Request<[Byte]>, relativeTo base: URL?) throws(HTTP.Client.Error) {
             guard
                 let target = request.target.reference,

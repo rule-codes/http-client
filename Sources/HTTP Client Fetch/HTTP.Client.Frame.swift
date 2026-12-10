@@ -4,7 +4,7 @@ public import HTTP_Client
 public import IETF_RFC_9110
 
 extension HTTP.Client {
-    public enum Frame {}
+    @frozen public enum Frame {}
 }
 
 extension HTTP.Client.Frame {

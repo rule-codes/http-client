@@ -13,7 +13,6 @@ extension HTTP.Client.Streaming {
             target: IETF.RFC.`9110`.Target(unchecked: "/events")
         )
 
-        /// Reads `body` to its end or its failure, and tells `each` about every chunk.
         static func read(
             _ body: HTTP.Client.Body?,
             each: () -> Void = {}
@@ -56,7 +55,6 @@ extension HTTP.Client.Streaming {
                 IETF.RFC.`9110`.Message.Response(status: .ok, content: HTTP.Client.Body(stream))
             }
             let response = try await client.send(Self.request)
-            // The answer is there before the server has written any of its body.
             #expect(response.status == .ok)
             continuation.yield(Self.bytes("a"))
             continuation.yield(Self.bytes("b"))
@@ -102,7 +100,6 @@ extension HTTP.Client.Streaming {
                                 sent = true
                                 return Self.bytes("first")
                             }
-                            // The producer waits for a chunk that never comes; only cancellation ends the wait.
                             do {
                                 try await Task.sleep(for: .seconds(3600))
                             } catch {
