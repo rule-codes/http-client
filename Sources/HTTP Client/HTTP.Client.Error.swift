@@ -1,7 +1,8 @@
 public import HTTP
 
 extension HTTP.Client {
-    @frozen public enum Error: Swift.Error, Sendable, Equatable {
+    // UNFROZEN: a list of failure kinds that will grow
+    public enum Error: Swift.Error, Sendable, Equatable {
         case unreachable
         case malformed
         case interrupted

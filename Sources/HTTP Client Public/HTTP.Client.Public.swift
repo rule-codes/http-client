@@ -10,7 +10,8 @@
     public import IETF_RFC_9110
 
     extension HTTP.Client {
-        @frozen public struct Public: Sendable {
+        // UNFROZEN: a record of limits still being designed
+        public struct Public: Sendable {
             public let client: HTTP.Client
             public let redirects: Cardinal
             public let size: Index<Byte>.Count

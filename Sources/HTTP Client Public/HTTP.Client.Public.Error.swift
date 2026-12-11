@@ -4,7 +4,8 @@
     public import IP_Address
 
     extension HTTP.Client.Public {
-        @frozen public enum Error: Swift.Error, Sendable, Equatable {
+        // UNFROZEN: a list of refusal kinds that will grow
+        public enum Error: Swift.Error, Sendable, Equatable {
             case malformed
             case scheme
             case userinfo

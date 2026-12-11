@@ -4,7 +4,8 @@ public import IETF_RFC_3986
 public import IETF_RFC_9110
 
 extension HTTP {
-    @frozen public struct Client: Sendable {
+    // UNFROZEN: a client is a set of capabilities, and more will be added
+    public struct Client: Sendable {
         let sending: @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]>
 
         public let streaming: HTTP.Client.Streaming
