@@ -80,7 +80,7 @@
             .movedPermanently, .found, .seeOther, .temporaryRedirect, .permanentRedirect,
         ]
 
-        func admit(_ address: IETF.RFC.`3986`.URI) async throws(Error) {
+        public func admit(_ address: IETF.RFC.`3986`.URI) async throws(Error) {
             guard address.isHTTP else { throw .scheme }
             guard address.userinfo == nil else { throw .userinfo }
             guard let host = address.host else { throw .malformed }

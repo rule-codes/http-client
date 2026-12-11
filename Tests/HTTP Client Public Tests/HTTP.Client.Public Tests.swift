@@ -116,6 +116,16 @@
             }
         }
 
+        @Test func `an address is admitted by itself, without a request`() async throws {
+            try await Self.client().admit(Self.uri("https://www.example.com/hook"))
+            await #expect(throws: HTTP.Client.Public.Error.restricted(Self.v4(10, 0, 0, 7))) {
+                try await Self.client().admit(Self.uri("https://intranet.example.com/hook"))
+            }
+            await #expect(throws: HTTP.Client.Public.Error.scheme) {
+                try await Self.client().admit(Self.uri("ftp://example.com/"))
+            }
+        }
+
         @Test func `a redirect to a private address is refused`() async {
             await #expect(throws: HTTP.Client.Public.Error.restricted(Self.v4(10, 0, 0, 7))) {
                 try await Self.client().get(Self.uri("http://example.com/private"))
