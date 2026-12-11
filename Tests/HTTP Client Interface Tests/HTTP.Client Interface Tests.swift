@@ -44,7 +44,7 @@
                 #expect(seen.all.map(\.method) == [.post])
                 #expect(seen.all.map(\.target.reference) == ["/parcels"])
                 #expect(seen.all.map { text($0.content) } == ["label=tea&weight=2"])
-                #expect(seen.all.map { $0.headers[.init(unchecked: "Idempotency-Key")].map(\.rawValue) } == [["k7"]])
+                #expect(seen.all.map { $0.headers[.idempotencyKey].map(\.rawValue) } == [["k7"]])
             }
 
             @Test func `a GET with a typed segment and a query runs over the client`() async throws {

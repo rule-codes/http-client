@@ -22,6 +22,17 @@
     import WHATWG_HTML
     import WHATWG_HTML_Server_Sent_Events
 
+    extension HTTP.Field.Name {
+
+        static let idempotencyKey: HTTP.Field.Name = {
+            do throws(HTTP.Field.Name.Error) {
+                return try HTTP.Field.Name("Idempotency-Key")
+            } catch {
+                fatalError("\(error)")
+            }
+        }()
+    }
+
     func bytes(_ text: String) -> [Byte] {
         text.utf8.map(Byte.init(bitPattern:))
     }
@@ -140,7 +151,7 @@
             .post
             HTTP.Segment("parcels")
             HTTP.Body.form(Depot.Draft.self)
-            HTTP.Header.Field<Depot.Key>.Optional("Idempotency-Key")
+            HTTP.Header.Field<Depot.Key>.Optional(.idempotencyKey)
         }
     }
 
