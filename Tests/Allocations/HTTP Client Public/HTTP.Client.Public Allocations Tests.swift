@@ -1,0 +1,45 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Benchmark
+    import Byte
+    import Domain_Name_System
+    import HTTP
+    import HTTP_Client
+    import HTTP_Client_Public
+    import IETF_RFC_3986
+    import IETF_RFC_9110
+    import IP_Address
+    import Testing
+
+    extension Allocations {
+        struct Resolver: DNS.Resolver.`Protocol` {
+            func resolve(_ query: DNS.Query) async throws(Never) -> [IP.Address] {
+                [.v4(IETF.RFC.`791`.IPv4.Address(rawValue: 0x5DB8_D70E))]
+            }
+        }
+
+        static let site = HTTP.Client.answered { _ in
+            IETF.RFC.`9110`.Message.Response<[Byte]>(
+                status: .ok,
+                headers: [IETF.RFC.`9110`.Field(name: .contentType, value: .init(unchecked: "text/html"))],
+                content: [Byte(bitPattern: 0x61)]
+            )
+        }
+        static let page = try! IETF.RFC.`3986`.URI("https://example.com/")
+        static let fetcher = HTTP.Client.Public(client: site, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
+
+        @Test
+        func `public fetches`() {
+            Self.record("HTTP.Client.Public.init(client:resolver:redirects:size:media:)", expected: 1) {
+                Benchmark.consume(
+                    HTTP.Client.Public(client: Self.site, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
+                )
+            }
+            Self.record("HTTP.Client.Public.admit(_:)", expected: 8) {
+                Benchmark.consume(try? await Self.fetcher.admit(Self.page))
+            }
+            Self.record("HTTP.Client.Public.get(_:headers:)", expected: 22) {
+                Benchmark.consume(try? await Self.fetcher.get(Self.page))
+            }
+        }
+    }
+#endif
