@@ -41,7 +41,14 @@ let package = Package(
             ]
         ),
         .package(url: "https://github.com/rule-codes/rate", branch: "main"),
-        .package(url: "https://github.com/rule-codes/clock", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/clock",
+            branch: "main",
+            traits: [
+                .defaults,
+                .trait(name: "Rate", condition: .when(traits: ["Rate"])),
+            ]
+        ),
         .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
         .package(url: "https://github.com/rule-codes/coder", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
