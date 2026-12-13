@@ -52,7 +52,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
         .package(url: "https://github.com/rule-codes/coder", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
-        .package(url: "https://github.com/rule-codes/form", branch: "main"),
+        .package(url: "https://github.com/rule-codes/form", branch: "main", traits: ["Macros"]),
         .package(url: "https://github.com/rule-codes/interface", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
         .package(url: "https://github.com/rule-codes/parser", branch: "main"),
