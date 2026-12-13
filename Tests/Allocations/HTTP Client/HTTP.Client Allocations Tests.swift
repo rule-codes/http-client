@@ -17,11 +17,11 @@
         static let streaming = HTTP.Client.Streaming.answered { _ in
             IETF.RFC.`9110`.Message.Response<HTTP.Client.Body>(status: .ok)
         }
-        static let origin = try! IETF.RFC.`3986`.URI("https://example.com/")
         static let field = IETF.RFC.`9110`.Field(name: .accept, value: .init(unchecked: "text/html"))
 
         @Test
-        func `building clients`() {
+        func `building clients`() throws {
+            let origin = try IETF.RFC.`3986`.URI("https://example.com/")
             Self.record("HTTP.Client.init(send:streaming:)", expected: 0) {
                 Benchmark.consume(HTTP.Client(send: { _ in Response(status: .ok) }, streaming: Self.streaming))
             }
@@ -51,10 +51,10 @@
                 Benchmark.consume(Self.client.header(Self.field))
             }
             Self.record("HTTP.Client.origin(_:)", expected: 2) {
-                Benchmark.consume(Self.client.origin(Self.origin))
+                Benchmark.consume(Self.client.origin(origin))
             }
             Self.record("HTTP.Client.bearer(_:)", expected: 3) {
-                Benchmark.consume(try? Self.client.bearer("token"))
+                do { Benchmark.consume(try Self.client.bearer("token")) } catch {}
             }
         }
 
@@ -74,17 +74,17 @@
             }
             Self.record("HTTP.Client.Reader.next()", expected: 2) {
                 var reader = HTTP.Client.Body(chunks: Self.chunks).makeAsyncIterator()
-                Benchmark.consume(try? await reader.next())
+                do { Benchmark.consume(try await reader.next()) } catch {}
             }
         }
 
         @Test
         func `sending`() {
             Self.record("HTTP.Client.send(_:)", expected: 1) {
-                Benchmark.consume(try? await Self.client.send(Self.request))
+                do { Benchmark.consume(try await Self.client.send(Self.request)) } catch {}
             }
             Self.record("HTTP.Client.stream(_:)", expected: 1) {
-                Benchmark.consume(try? await Self.client.stream(Self.request))
+                do { Benchmark.consume(try await Self.client.stream(Self.request)) } catch {}
             }
         }
     }

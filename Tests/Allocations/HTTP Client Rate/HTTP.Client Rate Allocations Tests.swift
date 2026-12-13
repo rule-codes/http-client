@@ -13,23 +13,23 @@
 
     extension Allocations {
         static let client = HTTP.Client.answered { _ in IETF.RFC.`9110`.Message.Response<[Byte]>(status: .ok) }
-        static let limits = [try! Rate.Limit(2, per: .seconds(1))]
-        static let limiter = Rate.Limiter<Int, ContinuousClock>(limits, clock: ContinuousClock())
-        static let backoff = try! Rate.Limit.Backoff(first: .seconds(1), ceiling: .seconds(8))
 
         @Test
-        func `paced clients`() {
+        func `paced clients`() throws {
+            let limits = [try Rate.Limit(2, per: .seconds(1))]
+            let limiter = Rate.Limiter<Int, ContinuousClock>(limits, clock: ContinuousClock())
+            let backoff = try Rate.Limit.Backoff(first: .seconds(1), ceiling: .seconds(8))
             Self.record("HTTP.Client.Whole.init()", expected: 0) {
                 Benchmark.consume(HTTP.Client.Whole())
             }
             Self.record("HTTP.Client.limited(by:for:)", expected: 3) {
-                Benchmark.consume(Self.client.limited(by: Self.limiter, for: 1))
+                Benchmark.consume(Self.client.limited(by: limiter, for: 1))
             }
             Self.record("HTTP.Client.limited(to:clock:)", expected: 5) {
-                Benchmark.consume(Self.client.limited(to: Self.limits, clock: ContinuousClock()))
+                Benchmark.consume(Self.client.limited(to: limits, clock: ContinuousClock()))
             }
             Self.record("HTTP.Client.retrying(limit:backoff:clock:)", expected: 2) {
-                Benchmark.consume(Self.client.retrying(limit: Cardinal(2), backoff: Self.backoff, clock: ContinuousClock()))
+                Benchmark.consume(Self.client.retrying(limit: Cardinal(2), backoff: backoff, clock: ContinuousClock()))
             }
         }
     }

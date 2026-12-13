@@ -24,21 +24,21 @@
                 content: [Byte(bitPattern: 0x61)]
             )
         }
-        static let page = try! IETF.RFC.`3986`.URI("https://example.com/")
         static let fetcher = HTTP.Client.Public(client: site, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
 
         @Test
-        func `public fetches`() {
+        func `public fetches`() throws {
+            let page = try IETF.RFC.`3986`.URI("https://example.com/")
             Self.record("HTTP.Client.Public.init(client:resolver:redirects:size:media:)", expected: 1) {
                 Benchmark.consume(
                     HTTP.Client.Public(client: Self.site, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
                 )
             }
             Self.record("HTTP.Client.Public.admit(_:)", expected: 8) {
-                Benchmark.consume(try? await Self.fetcher.admit(Self.page))
+                do { Benchmark.consume(try await Self.fetcher.admit(page)) } catch {}
             }
             Self.record("HTTP.Client.Public.get(_:headers:)", expected: 22) {
-                Benchmark.consume(try? await Self.fetcher.get(Self.page))
+                do { Benchmark.consume(try await Self.fetcher.get(page)) } catch {}
             }
         }
     }
