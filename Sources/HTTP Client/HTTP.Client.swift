@@ -1,6 +1,7 @@
 public import Byte
 public import HTTP
 public import IETF_RFC_3986
+public import IETF_RFC_7617
 public import IETF_RFC_9110
 
 extension HTTP {
@@ -91,6 +92,18 @@ extension HTTP.Client {
 extension HTTP.Client {
     public func bearer(_ token: String) throws(IETF.RFC.`9110`.Field.Error) -> Self {
         let field = IETF.RFC.`9110`.Field(name: .authorization, value: try .init("Bearer " + token))
+        return prepared { request throws(HTTP.Client.Error) in
+            var request = request
+            request.headers.remove(.authorization)
+            request.headers.append(field)
+            return request
+        }
+    }
+}
+
+extension HTTP.Client {
+    public func basic(_ credentials: IETF.RFC.`7617`.Basic) throws(IETF.RFC.`9110`.Field.Error) -> Self {
+        let field = IETF.RFC.`9110`.Field(name: .authorization, value: try .init(credentials.authorizationHeaderValue()))
         return prepared { request throws(HTTP.Client.Error) in
             var request = request
             request.headers.remove(.authorization)

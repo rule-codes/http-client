@@ -2,6 +2,7 @@ import Byte
 import HTTP
 import HTTP_Client
 import IETF_RFC_3986
+import IETF_RFC_7617
 import IETF_RFC_9110
 import Synchronization
 import Testing
@@ -92,6 +93,14 @@ extension HTTP.Client.Wrappers {
             let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Basic abc"))
             try await Wrappers.both(client, Wrappers.get("/a", headers: [theirs]))
             #expect(seen.all.map { $0.headers[.authorization].map(\.rawValue) } == [["Bearer t0ken"], ["Bearer t0ken"]])
+        }
+
+        @Test func `a client with Basic credentials sets Authorization, in place of one the request has`() async throws {
+            let seen = Wrappers.Seen()
+            let client = try seen.client.basic(IETF.RFC.`7617`.Basic(userID: "api", password: "key-secret"))
+            let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Bearer abc"))
+            try await Wrappers.both(client, Wrappers.get("/a", headers: [theirs]))
+            #expect(seen.all.map { $0.headers[.authorization].map(\.rawValue) } == [["Basic YXBpOmtleS1zZWNyZXQ="], ["Basic YXBpOmtleS1zZWNyZXQ="]])
         }
 
         @Test func `a bearer token that cannot be a field value is refused when the client is built`() {

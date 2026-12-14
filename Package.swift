@@ -58,6 +58,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/parser", branch: "main"),
         .package(url: "https://github.com/rule-codes/serializer", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-7617", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-1035", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
@@ -73,6 +74,7 @@ let package = Package(
             name: "HTTP Client",
             dependencies: [
                 .product(name: "HTTP", package: "http-router"),
+                .product(name: "IETF RFC 7617", package: "ietf-rfc-7617"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Byte", package: "byte"),
@@ -206,6 +208,7 @@ let package = Package(
                 .target(name: "HTTP Client"),
                 .target(name: "HTTP Client Fetch"),
                 .product(name: "HTTP", package: "http-router"),
+                .product(name: "IETF RFC 7617", package: "ietf-rfc-7617"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Byte", package: "byte"),
