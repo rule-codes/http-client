@@ -45,4 +45,102 @@
             duration.components.seconds * 1_000_000_000 + duration.components.attoseconds / 1_000_000_000
         }
     }
+#elseif Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
+    import Byte
+    import HTTP
+    import HTTP_Client
+    import IETF_RFC_3986
+    import IETF_RFC_9110
+    import IETF_RFC_9112
+    import IO
+    import Socket
+    import Socket_Event
+    import TLS
+
+    extension HTTP.Client {
+        enum Network {}
+    }
+
+    extension HTTP.Client.Network {
+        static let io: IO<Socket.Capabilities>? = {
+            do {
+                return try IO<Socket.Capabilities>.events()
+            } catch {
+                return nil
+            }
+        }()
+
+        static let trust: TLS.Trust = {
+            do {
+                return try TLS.Trust.platform() ?? TLS.Trust(anchors: [])
+            } catch {
+                return TLS.Trust(anchors: [])
+            }
+        }()
+
+        static func outgoing(
+            _ request: IETF.RFC.`9110`.Message.Request<[Byte]>,
+            to endpoint: Endpoint
+        ) throws(HTTP.Client.Error) -> [Byte] {
+            guard case .resource(let address) = request.target else { throw .malformed }
+            let path: IETF.RFC.`3986`.URI.Path
+            if let given = address.path, !given.isEmpty {
+                path = given
+            } else {
+                do throws(IETF.RFC.`3986`.URI.Path.Error) {
+                    path = try IETF.RFC.`3986`.URI.Path("/")
+                } catch {
+                    throw .malformed
+                }
+            }
+            var headers = request.headers
+            if headers[.host].isEmpty {
+                headers.append(IETF.RFC.`9110`.Field(name: .host, value: .init(unchecked: endpoint.authority)))
+            }
+            if let content = request.content, headers[.contentLength].isEmpty, headers[.transferEncoding].isEmpty {
+                headers.append(IETF.RFC.`9110`.Field(name: .contentLength, value: .init(unchecked: "\(content.count)")))
+            }
+            var bytes: [Byte] = []
+            do throws(IETF.RFC.`9112`.Request.Head.Error) {
+                let head = try IETF.RFC.`9112`.Request.Head(
+                    line: IETF.RFC.`9112`.Request.Line(method: request.method, target: .origin(path: path, query: address.query)),
+                    framing: headers
+                )
+                try IETF.RFC.`9112`.Request.Head.coder.serialize(head, into: &bytes)
+            } catch {
+                throw .malformed
+            }
+            bytes.append(contentsOf: request.content ?? [])
+            return bytes
+        }
+
+        static func within<Value: Sendable>(
+            _ timeout: Duration,
+            clock: some Clock<Duration>,
+            _ operation: @escaping @Sendable () async throws(HTTP.Client.Error) -> Value
+        ) async throws(HTTP.Client.Error) -> Value {
+            let outcome = await withTaskGroup(of: Result<Value, HTTP.Client.Error>?.self) { group in
+                group.addTask {
+                    do throws(HTTP.Client.Error) {
+                        return .success(try await operation())
+                    } catch {
+                        return .failure(error)
+                    }
+                }
+                group.addTask {
+                    do {
+                        try await clock.sleep(for: timeout)
+                    } catch {
+                        return nil
+                    }
+                    return nil
+                }
+                defer { group.cancelAll() }
+                guard let first = await group.next() else { return Result<Value, HTTP.Client.Error>?.none }
+                return first
+            }
+            guard let outcome else { throw .unreachable }
+            return try outcome.get()
+        }
+    }
 #endif

@@ -26,6 +26,7 @@ let package = Package(
         .trait(name: "Interface", description: "HTTP Client Interface: a client is a transport of http-router, so an interface is built over it"),
         .trait(name: "Rate", description: "HTTP Client Rate: a client that keeps under a rate and a client that retries a refused request, over rate"),
         .trait(name: "AsyncHTTPClient", description: "A network transport for macOS and Linux, over AsyncHTTPClient"),
+        .trait(name: "Socket", description: "A network transport for macOS and Linux, over socket, RFC 9112 and tls"),
         .trait(name: "Public", description: "A client that fetches public pages only, over a DNS resolver and the RFC 6890 ranges"),
     ],
     dependencies: [
@@ -65,7 +66,33 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6890", branch: "main"),
         .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
-        .package(url: "https://github.com/rule-codes/domain-name-system", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/domain-name-system",
+            branch: "main",
+            traits: [.defaults, .trait(name: "ISO_9945", condition: .when(traits: ["Socket"]))]
+        ),
+        .package(
+            url: "https://github.com/rule-codes/socket",
+            branch: "main",
+            traits: [
+                .defaults,
+                .trait(name: "Event", condition: .when(traits: ["Socket", "AsyncHTTPClient"])),
+                .trait(name: "IPAddress", condition: .when(traits: ["Socket"])),
+            ]
+        ),
+        .package(
+            url: "https://github.com/rule-codes/ietf-rfc-9112",
+            branch: "main",
+            traits: [.defaults, .trait(name: "Coder", condition: .when(traits: ["Socket"]))]
+        ),
+        .package(url: "https://github.com/rule-codes/tls", branch: "main"),
+        .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
+        .package(url: "https://github.com/rule-codes/io", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/span",
+            branch: "main",
+            traits: [.defaults, .trait(name: "Byte", condition: .when(traits: ["Socket", "AsyncHTTPClient"]))]
+        ),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.37.1"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.80.0"),
@@ -121,6 +148,46 @@ let package = Package(
                 .product(
                     name: "NIOHTTP1",
                     package: "swift-nio",
+                    condition: .when(platforms: network)
+                ),
+                .product(name: "Socket", package: "socket", condition: .when(platforms: network)),
+                .product(name: "Socket Event", package: "socket", condition: .when(platforms: network)),
+                .product(
+                    name: "Socket IP Address",
+                    package: "socket",
+                    condition: .when(platforms: network)
+                ),
+                .product(name: "TLS", package: "tls", condition: .when(platforms: network)),
+                .product(name: "IO", package: "io", condition: .when(platforms: network)),
+                .product(name: "Span", package: "span", condition: .when(platforms: network)),
+                .product(
+                    name: "IETF RFC 9112",
+                    package: "ietf-rfc-9112",
+                    condition: .when(platforms: network)
+                ),
+                .product(
+                    name: "IETF RFC 3986",
+                    package: "ietf-rfc-3986",
+                    condition: .when(platforms: network)
+                ),
+                .product(
+                    name: "IETF RFC 1035",
+                    package: "ietf-rfc-1035",
+                    condition: .when(platforms: network)
+                ),
+                .product(
+                    name: "IP Address",
+                    package: "ip-address",
+                    condition: .when(platforms: network)
+                ),
+                .product(
+                    name: "Domain Name System",
+                    package: "domain-name-system",
+                    condition: .when(platforms: network)
+                ),
+                .product(
+                    name: "Domain Name System ISO 9945",
+                    package: "domain-name-system",
                     condition: .when(platforms: network)
                 ),
             ]
@@ -250,18 +317,19 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(
-                    name: "NIOCore",
-                    package: "swift-nio",
+                    name: "Socket Event",
+                    package: "socket",
                     condition: .when(platforms: network)
                 ),
                 .product(
-                    name: "NIOPosix",
-                    package: "swift-nio",
+                    name: "Kernel",
+                    package: "kernel",
                     condition: .when(platforms: network)
                 ),
+                .product(name: "IO", package: "io", condition: .when(platforms: network)),
                 .product(
-                    name: "NIOHTTP1",
-                    package: "swift-nio",
+                    name: "Span",
+                    package: "span",
                     condition: .when(platforms: network)
                 ),
             ]

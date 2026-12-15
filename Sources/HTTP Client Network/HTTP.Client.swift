@@ -58,4 +58,49 @@
             )
         }
     }
+#elseif Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
+    import Byte
+    public import Cardinal
+    public import HTTP
+    public import HTTP_Client
+    import IETF_RFC_9110
+
+    extension HTTP.Client {
+        public static func network(limit: Cardinal, timeout: Duration) -> Self {
+            network(limit: limit, timeout: timeout, clock: ContinuousClock())
+        }
+
+        public static func network(
+            limit: Cardinal,
+            timeout: Duration,
+            clock: some Clock<Duration>
+        ) -> Self {
+            let limit = Int(clamping: limit)
+            return Self(
+                send: { request throws(HTTP.Client.Error) in
+                    let endpoint = try Network.Endpoint(request.target)
+                    let outgoing = try Network.outgoing(request, to: endpoint)
+                    let method = request.method
+                    return try await Network.within(timeout, clock: clock) { () async throws(HTTP.Client.Error) in
+                        let (connection, status, headers) = try await Network.Connection.open(
+                            endpoint,
+                            sending: outgoing,
+                            answering: method
+                        )
+                        var body: [Byte] = []
+                        do throws(HTTP.Client.Error) {
+                            while body.count <= limit, let chunk = try await connection.next() {
+                                body.append(contentsOf: chunk.prefix(limit + 1 - body.count))
+                            }
+                        } catch {
+                            throw .unreachable
+                        }
+                        await connection.close()
+                        return IETF.RFC.`9110`.Message.Response(status: status, headers: headers, content: body)
+                    }
+                },
+                streaming: .network(timeout: timeout, clock: clock)
+            )
+        }
+    }
 #endif
