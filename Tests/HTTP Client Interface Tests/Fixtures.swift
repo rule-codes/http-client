@@ -151,7 +151,7 @@
             .post
             HTTP.Segment("parcels")
             HTTP.Body.form(Depot.Draft.self)
-            HTTP.Header.Field<Depot.Key>.Optional(.idempotencyKey)
+            HTTP.Header.Field<HTTP.Router.Request, Depot.Key>.Optional(.idempotencyKey)
         }
     }
 
