@@ -3,6 +3,8 @@
     import Byte
     import HTTP
     import HTTP_Client
+    import IETF_RFC_3986
+    import IP_Address
     import NIOCore
     import NIOHTTP1
     import IETF_RFC_9110
@@ -19,6 +21,27 @@
                 timeout: .init(connect: .seconds(5))
             )
         )
+
+        static func configuration(
+            pinning target: IETF.RFC.`9110`.Target,
+            to address: IP.Address
+        ) -> HTTPClient.Configuration {
+            var configuration = HTTPClient.Configuration(
+                redirectConfiguration: .disallow,
+                timeout: .init(connect: .seconds(5))
+            )
+            guard case .resource(let reference) = target, let name = reference.host?.registeredNameValue else {
+                return configuration
+            }
+            let numeric: String
+            switch address {
+            case .v4(let v4): numeric = "\(v4)"
+            case .v6(let v6): numeric = "\(v6)"
+            }
+            configuration.dnsOverride[name] = numeric
+            configuration.dnsOverride[name.lowercased()] = numeric
+            return configuration
+        }
 
         static func outgoing(
             _ request: IETF.RFC.`9110`.Message.Request<[Byte]>

@@ -24,18 +24,18 @@
                 content: [Byte(bitPattern: 0x61)]
             )
         }
-        static let fetcher = HTTP.Client.Public(client: site, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
+        static let fetcher = HTTP.Client.Public(connect: { _ in site }, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `public fetches`() throws {
             let page = try IETF.RFC.`3986`.URI("https://example.com/")
-            Self.record("HTTP.Client.Public.init(client:resolver:redirects:size:media:)", expected: 1) {
+            Self.record("HTTP.Client.Public.init(connect:resolver:redirects:size:media:)", expected: 1) {
                 Benchmark.consume(
-                    HTTP.Client.Public(client: Self.site, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
+                    HTTP.Client.Public(connect: { _ in Self.site }, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
                 )
             }
-            Self.record("HTTP.Client.Public.admit(_:)", expected: 8) {
-                do { Benchmark.consume(try await Self.fetcher.admit(page)) } catch {}
+            Self.record("HTTP.Client.Public.send(_:)", expected: 8) {
+                do { Benchmark.consume(try await Self.fetcher.send(IETF.RFC.`9110`.Message.Request(method: .get, target: .resource(page)))) } catch {}
             }
             Self.record("HTTP.Client.Public.get(_:headers:)", expected: 22) {
                 do { Benchmark.consume(try await Self.fetcher.get(page)) } catch {}

@@ -12,20 +12,20 @@
     extension HTTP.Client {
         // UNFROZEN: a record of limits still being designed
         public struct Public: Sendable {
-            public let client: HTTP.Client
+            let connect: @Sendable (IP.Address) -> HTTP.Client
             public let redirects: Cardinal
             public let size: Index<Byte>.Count
             public let media: [IETF.RFC.`9110`.MediaType]
             let resolve: @Sendable (DNS.Query) async -> [IP.Address]?
 
             public init<Resolver: DNS.Resolver.`Protocol`>(
-                client: HTTP.Client,
+                connect: @escaping @Sendable (IP.Address) -> HTTP.Client,
                 resolver: Resolver,
                 redirects: Cardinal,
                 size: Index<Byte>.Count,
                 media: [IETF.RFC.`9110`.MediaType]
             ) {
-                self.client = client
+                self.connect = connect
                 self.redirects = redirects
                 self.size = size
                 self.media = media
@@ -41,25 +41,37 @@
     }
 
     extension HTTP.Client.Public {
+        public func send(
+            _ request: IETF.RFC.`9110`.Message.Request<[Byte]>
+        ) async throws(Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
+            guard case .resource(let address) = request.target else { throw .malformed }
+            let checked = try await admit(address)
+            do throws(HTTP.Client.Error) {
+                return try await connect(checked).send(request)
+            } catch {
+                throw .client(error)
+            }
+        }
+
         public func get(
             _ address: IETF.RFC.`3986`.URI,
             headers: IETF.RFC.`9110`.Message.Headers = []
         ) async throws(Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
             var address = address
+            var headers = headers
+            let origin = Origin(address)
             var followed: Cardinal = 0
             while true {
-                try await admit(address)
-                let request = IETF.RFC.`9110`.Message.Request<[Byte]>(
-                    method: .get,
-                    target: .resource(address.settingFragment(nil)),
-                    headers: headers
-                )
-                let response: IETF.RFC.`9110`.Message.Response<[Byte]>
-                do throws(HTTP.Client.Error) {
-                    response = try await client.send(request)
-                } catch {
-                    throw .client(error)
+                if Origin(address) != origin {
+                    for name in Self.credentials { headers.remove(name) }
                 }
+                let response = try await send(
+                    IETF.RFC.`9110`.Message.Request<[Byte]>(
+                        method: .get,
+                        target: .resource(address.settingFragment(nil)),
+                        headers: headers
+                    )
+                )
                 guard Self.redirections.contains(response.status) else {
                     return try accepted(response)
                 }
@@ -76,17 +88,27 @@
     }
 
     extension HTTP.Client.Public {
+
+        static let credentials: [IETF.RFC.`9110`.Field.Name] = [
+            .authorization,
+            .init(unchecked: "Cookie"),
+            .init(unchecked: "Proxy-Authorization"),
+        ]
+
         static let redirections: Set<IETF.RFC.`9110`.Status> = [
             .movedPermanently, .found, .seeOther, .temporaryRedirect, .permanentRedirect,
         ]
 
-        public func admit(_ address: IETF.RFC.`3986`.URI) async throws(Error) {
+        func admit(_ address: IETF.RFC.`3986`.URI) async throws(Error) -> IP.Address {
             guard address.isHTTP else { throw .scheme }
             guard address.userinfo == nil else { throw .userinfo }
             guard let host = address.host else { throw .malformed }
-            for candidate in try await addresses(of: host) where !Self.isGloballyReachable(candidate) {
+            let candidates = try await addresses(of: host)
+            for candidate in candidates where !Self.isGloballyReachable(candidate) {
                 throw .restricted(candidate)
             }
+            guard let first = candidates.first else { throw .unresolved }
+            return first
         }
 
         func addresses(of host: IETF.RFC.`3986`.URI.Host) async throws(Error) -> [IP.Address] {

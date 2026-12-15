@@ -332,6 +332,11 @@ let package = Package(
                     package: "span",
                     condition: .when(platforms: network)
                 ),
+                .product(
+                    name: "IP Address",
+                    package: "ip-address",
+                    condition: .when(platforms: network)
+                ),
             ]
         ),
     ],

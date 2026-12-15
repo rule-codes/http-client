@@ -5,6 +5,7 @@
     import HTTP_Client
     import HTTP_Client_Network
     import IO
+    import IP_Address
     import IETF_RFC_9110
     import Kernel
     import Socket_Event
@@ -27,6 +28,33 @@
                     )
                     #expect(response.content.map(Local.text) == "moved")
                 }
+            }
+
+            @Test func `a request pinned to an address reaches it, with its made-up host name in the Host header`() async throws {
+                let (records, record) = AsyncStream<[UInt8]>.makeStream()
+                try await Local.serve(
+                    { port in
+                        let response = try await HTTP.Client.network(
+                            at: .v4(IETF.RFC.`791`.IPv4.Address(rawValue: 0x7F00_0001)),
+                            limit: 1024,
+                            timeout: .seconds(10)
+                        )
+                        .send(
+                            IETF.RFC.`9110`.Message.Request(
+                                method: .get,
+                                target: IETF.RFC.`9110`.Target(unchecked: "http://pinned.invalid:\(port)/redirect")
+                            )
+                        )
+                        #expect(response.status.code == 302)
+                        var head = ""
+                        for await bytes in records {
+                            head = Swift.String(decoding: bytes, as: UTF8.self).lowercased()
+                            break
+                        }
+                        #expect(head.contains("\r\nhost: pinned.invalid:\(port)\r\n"))
+                    },
+                    received: { record.yield($0) }
+                )
             }
 
             @Test func `a body longer than the limit is cut to limit + 1 bytes`() async throws {

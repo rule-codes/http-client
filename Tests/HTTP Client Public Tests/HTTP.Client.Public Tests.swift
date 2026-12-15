@@ -11,7 +11,7 @@
     import Testing
 
     extension HTTP.Client.Public {
-        @Suite struct Unit {}
+        @Suite(.timeLimit(.minutes(1))) struct Unit {}
     }
 
     extension HTTP.Client.Public.Unit {
@@ -84,12 +84,16 @@
 
         static func client(redirects: Cardinal = 4, size: Index<Byte>.Count = 64) -> HTTP.Client.Public {
             HTTP.Client.Public(
-                client: site,
+                connect: { _ in site },
                 resolver: resolver,
                 redirects: redirects,
                 size: size,
                 media: [.html]
             )
+        }
+
+        static func request(_ text: String) throws(IETF.RFC.`3986`.Error) -> IETF.RFC.`9110`.Message.Request<[Byte]> {
+            IETF.RFC.`9110`.Message.Request(method: .get, target: .resource(try uri(text)))
         }
 
         static func uri(_ text: String) throws(IETF.RFC.`3986`.Error) -> IETF.RFC.`3986`.URI {
@@ -116,14 +120,94 @@
             }
         }
 
-        @Test func `an address is admitted by itself, without a request`() async throws {
-            try await Self.client().admit(Self.uri("https://www.example.com/hook"))
+        @Test func `a request is checked and sent in one step, and its answer comes back as it is`() async throws {
+            let missing = try await Self.client().send(Self.request("https://www.example.com/hook"))
+            #expect(missing.status == .notFound)
+            let moved = try await Self.client().send(Self.request("http://example.com/private"))
+            #expect(moved.status == .found)
             await #expect(throws: HTTP.Client.Public.Error.restricted(Self.v4(10, 0, 0, 7))) {
-                try await Self.client().admit(Self.uri("https://intranet.example.com/hook"))
+                try await Self.client().send(Self.request("https://intranet.example.com/hook"))
             }
             await #expect(throws: HTTP.Client.Public.Error.scheme) {
-                try await Self.client().admit(Self.uri("ftp://example.com/"))
+                try await Self.client().send(Self.request("ftp://example.com/"))
             }
+        }
+
+        actor Log {
+            var asked = 0
+            var local: [String] = []
+            var fields: [String: [String]] = [:]
+
+            func ask() -> Int {
+                asked += 1
+                return asked
+            }
+
+            func reach(_ path: String) { local.append(path) }
+
+            func keep(_ request: IETF.RFC.`9110`.Message.Request<[Byte]>) {
+                let names = ["authorization", "cookie", "proxy-authorization"]
+                fields[request.target.reference ?? ""] = request.headers.map { "\($0.name)".lowercased() }.filter(names.contains)
+            }
+        }
+
+        struct Rebinding: DNS.Resolver.`Protocol` {
+            let log: Log
+
+            func resolve(_ query: DNS.Query) async throws(Never) -> [IP.Address] {
+                await log.ask() == 1 ? [HTTP.Client.Public.Unit.v4(93, 184, 215, 14)] : [HTTP.Client.Public.Unit.v4(127, 0, 0, 1)]
+            }
+        }
+
+        @Test func `a name that answers with a local address at the second question never reaches the local server`() async throws {
+            let log = Log()
+            let local = HTTP.Client.answered { request in
+                await log.reach(request.target.path?.description ?? "")
+                return Self.page("local")
+            }
+            let client = HTTP.Client.Public(
+                connect: { address in address == Self.v4(127, 0, 0, 1) ? local : Self.site },
+                resolver: Rebinding(log: log),
+                redirects: 0,
+                size: 64,
+                media: [.html]
+            )
+            let response = try await client.send(Self.request("http://rebinding.example.com/"))
+            #expect(response.content == Self.bytes("home"))
+            #expect(await log.local.isEmpty)
+            #expect(await log.asked == 1)
+        }
+
+        @Test func `credentials are left out once a redirect leaves the origin, also when a later one leads back`() async throws {
+            let log = Log()
+            let site = HTTP.Client.answered { request in
+                await log.keep(request)
+                switch request.target.reference ?? "" {
+                case "http://example.com/within": return Self.redirect(to: "/echo")
+                case "http://example.com/away": return Self.redirect(to: "https://example.com/back")
+                case "https://example.com/back": return Self.redirect(to: "http://example.com/echo")
+                default: return Self.page("echo")
+                }
+            }
+            let client = HTTP.Client.Public(
+                connect: { _ in site },
+                resolver: Self.resolver,
+                redirects: 4,
+                size: 64,
+                media: [.html]
+            )
+            let credentials: IETF.RFC.`9110`.Message.Headers = [
+                IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Bearer secret")),
+                IETF.RFC.`9110`.Field(name: .init(unchecked: "Cookie"), value: .init(unchecked: "session=1")),
+                IETF.RFC.`9110`.Field(name: .init(unchecked: "Proxy-Authorization"), value: .init(unchecked: "Basic x")),
+            ]
+            let all = ["authorization", "cookie", "proxy-authorization"]
+            _ = try await client.get(Self.uri("http://example.com/within"), headers: credentials)
+            #expect(await log.fields["http://example.com/echo"] == all)
+            _ = try await client.get(Self.uri("http://example.com/away"), headers: credentials)
+            #expect(await log.fields["http://example.com/away"] == all)
+            #expect(await log.fields["https://example.com/back"] == [])
+            #expect(await log.fields["http://example.com/echo"] == [])
         }
 
         @Test func `a redirect to a private address is refused`() async {

@@ -20,11 +20,13 @@
             let secure: Bool
 
             let authority: String
+
+            let pinned: IP.Address?
         }
     }
 
     extension HTTP.Client.Network.Endpoint {
-        init(_ target: IETF.RFC.`9110`.Target) throws(HTTP.Client.Error) {
+        init(_ target: IETF.RFC.`9110`.Target, at pinned: IP.Address? = nil) throws(HTTP.Client.Error) {
             guard case .resource(let address) = target,
                 let scheme = address.scheme,
                 scheme.isHTTP,
@@ -35,9 +37,11 @@
             self.secure = scheme.isSecure
             self.port = address.port?.value ?? (scheme.isSecure ? 443 : 80)
             self.authority = String(base.value.dropFirst(scheme.value.count + 3))
+            self.pinned = pinned
         }
 
         func addresses() async throws(HTTP.Client.Error) -> [IP.Address] {
+            if let pinned { return [pinned] }
             switch host {
             case .ipv4(let address):
                 return [.v4(address)]
