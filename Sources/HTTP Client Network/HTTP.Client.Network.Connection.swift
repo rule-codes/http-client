@@ -94,16 +94,15 @@
         }
 
         private func connect(_ endpoint: HTTP.Client.Network.Endpoint) async throws(HTTP.Client.Error) {
-            var opened: Socket.Connection?
-            for address in try await endpoint.addresses() {
-                do throws(Socket.Failure) {
-                    opened = try await Socket.connect(to: Socket.Address(address, port: endpoint.port), on: .shared())
-                    break
-                } catch {
-                    continue
-                }
+            let addresses = try await endpoint.addresses().map { Socket.Address($0, port: endpoint.port) }
+            let events: Kernel.Event.Actor
+            do throws(Socket.Failure) { events = try .shared() } catch { throw .unreachable }
+            let socket: Socket.Connection
+            do throws(Socket.Unreachable) {
+                socket = try await Socket.connect(toFirstOf: addresses, on: events)
+            } catch {
+                throw .unreachable
             }
-            guard let socket = opened.take() else { throw .unreachable }
             guard endpoint.secure else {
                 stream = Stream.Duplex(reader: .left(socket.reader), writer: .left(socket.writer))
                 return
