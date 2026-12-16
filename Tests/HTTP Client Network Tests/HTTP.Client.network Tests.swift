@@ -7,6 +7,7 @@
     import IP_Address
     import IETF_RFC_9110
     import Socket
+    import Socket_Event
     import Testing
 
     extension HTTP.Client {
@@ -211,7 +212,7 @@
                 }
 
                 static func unused() async throws(Socket.Failure) -> Int {
-                    let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: .shared())
+                    let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: .events(on: .shared()))
                     let port = try port(of: listener)
                     await listener.close()
                     return port
@@ -222,7 +223,7 @@
                     closed: @escaping @Sendable () -> Void = {},
                     received: @escaping @Sendable ([UInt8]) -> Void = { _ in }
                 ) async throws {
-                    let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: .shared())
+                    let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: .events(on: .shared()))
                     let port = try port(of: listener)
                     let server = Task {
                         while true {

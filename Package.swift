@@ -74,7 +74,11 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/socket",
             branch: "main",
-            traits: [.defaults, .trait(name: "IPAddress", condition: .when(traits: ["Socket"]))]
+            traits: [
+                .defaults,
+                .trait(name: "Event", condition: .when(traits: ["Socket"])),
+                .trait(name: "IPAddress", condition: .when(traits: ["Socket"])),
+            ]
         ),
         .package(
             url: "https://github.com/rule-codes/ietf-rfc-9112",
@@ -141,6 +145,7 @@ let package = Package(
                     condition: .when(platforms: network)
                 ),
                 .product(name: "Socket", package: "socket", condition: .when(platforms: network)),
+                .product(name: "Socket Event", package: "socket", condition: .when(platforms: network)),
                 .product(name: "Either", package: "either", condition: .when(platforms: network)),
                 .product(name: "Stream", package: "stream", condition: .when(platforms: network)),
                 .product(
@@ -307,6 +312,11 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(
                     name: "Socket",
+                    package: "socket",
+                    condition: .when(platforms: network)
+                ),
+                .product(
+                    name: "Socket Event",
                     package: "socket",
                     condition: .when(platforms: network)
                 ),

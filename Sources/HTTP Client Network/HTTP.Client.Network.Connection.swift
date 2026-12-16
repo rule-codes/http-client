@@ -6,6 +6,7 @@
     import IETF_RFC_9112
     import IP_Address
     import Socket
+    import Socket_Event
     import Socket_IP_Address
     import TLS
 
@@ -95,11 +96,11 @@
 
         private func connect(_ endpoint: HTTP.Client.Network.Endpoint) async throws(HTTP.Client.Error) {
             let addresses = try await endpoint.addresses().map { Socket.Address($0, port: endpoint.port) }
-            let events: Kernel.Event.Actor
-            do throws(Socket.Failure) { events = try .shared() } catch { throw .unreachable }
+            let io: IO<Socket.Capabilities>
+            do throws(Socket.Failure) { io = .events(on: try .shared()) } catch { throw .unreachable }
             let socket: Socket.Connection
             do throws(Socket.Unreachable) {
-                socket = try await Socket.connect(toFirstOf: addresses, on: events)
+                socket = try await Socket.connect(toFirstOf: addresses, io: io)
             } catch {
                 throw .unreachable
             }
