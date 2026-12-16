@@ -75,9 +75,6 @@
     import IETF_RFC_3986
     import IETF_RFC_9110
     import IETF_RFC_9112
-    import IO
-    import Socket
-    import Socket_Event
     import TLS
 
     extension HTTP.Client {
@@ -85,14 +82,6 @@
     }
 
     extension HTTP.Client.Network {
-        static let io: IO<Socket.Capabilities>? = {
-            do {
-                return try IO<Socket.Capabilities>.events()
-            } catch {
-                return nil
-            }
-        }()
-
         static let trust: TLS.Trust = {
             do {
                 return try TLS.Trust.platform() ?? TLS.Trust(anchors: [])

@@ -14,7 +14,7 @@
             let host: IETF.RFC.`3986`.URI.Host
 
             // swift-linter:disable:next raw concept
-            // REASON: the TCP port handed straight to Socket.TCP.Connection.connect(to:port:io:), which takes UInt16.
+            // REASON: the TCP port handed straight to Socket.Address, which takes UInt16.
             let port: UInt16
 
             let secure: Bool

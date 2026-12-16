@@ -7,14 +7,11 @@
     import IP_Address
     import Socket
     import Socket_IP_Address
-    import Span
     import TLS
 
     extension HTTP.Client.Network {
         actor Connection {
-            private var plain: Socket.TCP.Connection?
-
-            private var secure: TLS.Connection?
+            private var stream: Stream.Duplex<Reader, Writer>?
 
             private var buffered: [Byte] = []
 
@@ -25,6 +22,12 @@
     }
 
     extension HTTP.Client.Network.Connection {
+        typealias Reader = Either<Socket.Reader, TLS.Reader<Socket.Reader>>
+
+        typealias Writer = Either<Socket.Writer, TLS.Writer<Socket.Writer>>
+
+        typealias Failure = Either<Socket.Failure, TLS.Failure<Socket.Failure>>
+
         static let chunk = 16 * 1024
 
         static func open(
@@ -62,12 +65,9 @@
         func close() async {
             framing = .done
             buffered = []
-            if let connection = secure.take() {
-                await connection.close()
-            }
-            if let connection = plain.take() {
-                await connection.close()
-            }
+            guard let connection = stream.take() else { return }
+            do throws(Failure) { try await connection.writer.finish() } catch {}
+            await connection.reader.close()
         }
     }
 
@@ -94,34 +94,30 @@
         }
 
         private func connect(_ endpoint: HTTP.Client.Network.Endpoint) async throws(HTTP.Client.Error) {
-            guard let io = HTTP.Client.Network.io else { throw .unreachable }
-            var socket: Socket.TCP.Connection?
+            var opened: Socket.Connection?
             for address in try await endpoint.addresses() {
-                do throws(Socket.Error) {
-                    socket = try await Socket.TCP.Connection.connect(to: address, port: endpoint.port, io: io)
+                do throws(Socket.Failure) {
+                    opened = try await Socket.connect(to: Socket.Address(address, port: endpoint.port), on: .shared())
                     break
                 } catch {
                     continue
                 }
             }
-            guard let socket = socket.take() else { throw .unreachable }
+            guard let socket = opened.take() else { throw .unreachable }
             guard endpoint.secure else {
-                plain = consume socket
+                stream = Stream.Duplex(reader: .left(socket.reader), writer: .left(socket.writer))
                 return
             }
-            let reference: IETF.RFC.`9525`.Reference
-            do throws(HTTP.Client.Error) {
-                reference = try endpoint.reference()
-            } catch {
-                await socket.close()
-                throw error
-            }
+            let reference = try endpoint.reference()
             let client = TLS.Client(verification: .trusted(HTTP.Client.Network.trust))
-            do throws(TLS.Error) {
-                secure = try await client.connect(socket, to: reference)
+            let connection: TLS.Connection<Socket.Reader, Socket.Writer>
+            do throws(TLS.Failure<Socket.Failure>) {
+                connection = try await client.connect(socket, to: reference)
             } catch {
                 throw .unreachable
             }
+            let secure = connection.stream
+            stream = Stream.Duplex(reader: .right(secure.reader), writer: .right(secure.writer))
         }
 
         private func head(
@@ -204,56 +200,31 @@
 
     extension HTTP.Client.Network.Connection {
         private func receive() async throws(HTTP.Client.Error) -> [Byte] {
-            if var connection = secure.take() {
-                do throws(TLS.Error) {
-                    let bytes = try await connection.read()
-                    secure = consume connection
-                    return bytes ?? []
-                } catch {
-                    secure = consume connection
-                    guard case .closed = error else { throw .interrupted }
-                    return []
-                }
-            }
-            guard let connection = plain.take() else { return [] }
+            guard var connection = stream.take() else { return [] }
             let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: Self.chunk)
             defer { unsafe buffer.deallocate() }
-            var output = unsafe Span<Byte>.Output(buffer: buffer, initializedCount: 0)
-            let count: Int
-            do throws(Socket.Error) {
-                count = Int(bitPattern: try await connection.read(into: &output))
+            var output = unsafe OutputSpan(buffer: buffer, initializedCount: 0)
+            do throws(Failure) {
+                _ = try await connection.reader.read(into: &output)
             } catch {
-                plain = consume connection
+                _ = unsafe output.finalize(for: buffer)
+                stream = consume connection
                 throw .interrupted
             }
-            _ = consume output
-            plain = consume connection
+            let count = unsafe output.finalize(for: buffer)
+            stream = consume connection
             return unsafe Array(buffer[..<count])
         }
 
         private func transmit(_ bytes: [Byte]) async throws(HTTP.Client.Error) {
-            if var connection = secure.take() {
-                do throws(TLS.Error) {
-                    try await connection.write(bytes)
-                    secure = consume connection
-                } catch {
-                    secure = consume connection
-                    throw .unreachable
-                }
-                return
-            }
-            guard let connection = plain.take() else { throw .unreachable }
-            var offset = 0
-            do throws(Socket.Error) {
-                while offset < bytes.count {
-                    let rest = Array(bytes[offset...])
-                    offset += Int(bitPattern: try await connection.write(from: rest.span))
-                }
+            guard var connection = stream.take() else { throw .unreachable }
+            do throws(Failure) {
+                try await connection.writer.write(bytes.span)
             } catch {
-                plain = consume connection
+                stream = consume connection
                 throw .unreachable
             }
-            plain = consume connection
+            stream = consume connection
         }
     }
 #endif

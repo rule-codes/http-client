@@ -4,12 +4,9 @@
     import HTTP
     import HTTP_Client
     import HTTP_Client_Network
-    import IO
     import IP_Address
     import IETF_RFC_9110
-    import Kernel
-    import Socket_Event
-    import Span
+    import Socket
     import Testing
 
     extension HTTP.Client {
@@ -208,20 +205,16 @@
                     }
                 }
 
-                static let quiet: Void = {
-                    do throws(Kernel.Signal.Error) {
-                        unsafe _ = try Kernel.Signal.Action.set(signal: .pipe, unsafe .init(handler: .ignore))
-                    } catch {
-                        Issue.record(error)
-                    }
-                }()
+                static func port(of listener: borrowing Socket.Listener) throws(Socket.Failure) -> Int {
+                    guard case .ipv4(let address) = try listener.address else { throw .right(.notConnected) }
+                    return Int(address.port)
+                }
 
-                static func unused() async throws -> Int {
-                    let listener = try await Socket.TCP.Listener.bound(
-                        to: Kernel.Socket.Address.IPv4.loopback(port: 0),
-                        io: IO<Socket.Capabilities>.events()
-                    )
-                    return Int(try await listener.port())
+                static func unused() async throws(Socket.Failure) -> Int {
+                    let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: .shared())
+                    let port = try port(of: listener)
+                    await listener.close()
+                    return port
                 }
 
                 static func serve(
@@ -229,17 +222,14 @@
                     closed: @escaping @Sendable () -> Void = {},
                     received: @escaping @Sendable ([UInt8]) -> Void = { _ in }
                 ) async throws {
-                    Local.quiet
-                    let listener = try await Socket.TCP.Listener.bound(
-                        to: Kernel.Socket.Address.IPv4.loopback(port: 0),
-                        io: IO<Socket.Capabilities>.events()
-                    )
-                    let port = Int(try await listener.port())
+                    let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: .shared())
+                    let port = try port(of: listener)
                     let server = Task {
                         while true {
-                            let connection: Socket.TCP.Connection
-                            do throws(Socket.Error) {
-                                connection = try await listener.accept()
+                            let connection: Socket.Connection
+                            do throws(Socket.Failure) {
+                                let accepted = try await listener.accept()
+                                connection = accepted.connection
                             } catch {
                                 return
                             }
@@ -260,10 +250,11 @@
                     await server.value
                 }
 
-                static func answer(_ connection: consuming Socket.TCP.Connection, received: ([UInt8]) -> Void) async {
+                static func answer(_ connection: consuming Socket.Connection, received: ([UInt8]) -> Void) async {
+                    var connection = connection
                     var request: [UInt8] = []
                     while request.suffix(4) != Array("\r\n\r\n".utf8)[...] {
-                        let bytes = await connection.bytes()
+                        let bytes = await connection.reader.octets()
                         guard !bytes.isEmpty else { break }
                         request += bytes
                         if request.first == 22 { break }
@@ -276,41 +267,41 @@
                     let path = Swift.String(decoding: request.split(separator: UInt8(ascii: " ")).dropFirst().first ?? [], as: UTF8.self)
                     switch path {
                     case "/redirect":
-                        await connection.send(Array("HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 5\r\n\r\nmoved".utf8))
+                        await connection.writer.send(Array("HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 5\r\n\r\nmoved".utf8))
 
                     case "/large":
-                        await connection.send(Array("HTTP/1.1 200 OK\r\nContent-Length: \(Local.large)\r\n\r\n".utf8))
+                        await connection.writer.send(Array("HTTP/1.1 200 OK\r\nContent-Length: \(Local.large)\r\n\r\n".utf8))
                         for _ in 0..<(Local.large / 1024) {
-                            await connection.send(Array(repeating: UInt8(ascii: "a"), count: 1024))
+                            await connection.writer.send(Array(repeating: UInt8(ascii: "a"), count: 1024))
                         }
 
                     case "/stream":
-                        await connection.send(chunked(["Content-Type: text/event-stream"]))
+                        await connection.writer.send(chunked(["Content-Type: text/event-stream"]))
                         for event in ["data: one\n\n", "data: two\n\n", "data: three\n\n"] {
-                            await connection.send(chunk(Array(event.utf8)))
+                            await connection.writer.send(chunk(Array(event.utf8)))
                         }
-                        await connection.send(chunk([]))
+                        await connection.writer.send(chunk([]))
 
                     case "/counted":
-                        await connection.send(chunked([]))
+                        await connection.writer.send(chunked([]))
                         for start in stride(from: 0, to: Local.large, by: 1000) {
-                            await connection.send(chunk((start..<min(start + 1000, Local.large)).map { UInt8($0 % 251) }))
+                            await connection.writer.send(chunk((start..<min(start + 1000, Local.large)).map { UInt8($0 % 251) }))
                         }
-                        await connection.send(chunk([]))
+                        await connection.writer.send(chunk([]))
 
                     case "/endless":
-                        await connection.send(chunked([]))
-                        await connection.send(chunk(Array("first".utf8)))
+                        await connection.writer.send(chunked([]))
+                        await connection.writer.send(chunk(Array("first".utf8)))
 
                     case "/broken":
-                        await connection.send(Array("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n0123456789".utf8))
+                        await connection.writer.send(Array("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n0123456789".utf8))
                         await connection.close()
                         return
 
                     default:
-                        await connection.send(Array("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".utf8))
+                        await connection.writer.send(Array("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".utf8))
                     }
-                    while !(await connection.bytes()).isEmpty {}
+                    while !(await connection.reader.octets()).isEmpty {}
                     await connection.close()
                 }
 
@@ -327,32 +318,21 @@
 #endif
 
 #if (AsyncHTTPClient || Socket) && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
-    extension Socket.TCP.Connection {
-        borrowing func bytes() async -> [UInt8] {
+    extension Socket.Reader {
+        mutating func octets() async -> [UInt8] {
             let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: 64 * 1024)
             defer { unsafe buffer.deallocate() }
-            var output = unsafe Span<Byte>.Output(buffer: buffer, initializedCount: 0)
-            let count: Int
-            do throws(Socket.Error) {
-                count = Int(bitPattern: try await read(into: &output))
-            } catch {
-                count = 0
-            }
-            _ = consume output
+            var output = unsafe OutputSpan(buffer: buffer, initializedCount: 0)
+            do throws(Socket.Failure) { _ = try await read(into: &output) } catch {}
+            let count = unsafe output.finalize(for: buffer)
             return unsafe buffer[..<count].map(\.bitPattern)
         }
+    }
 
-        borrowing func send(_ octets: [UInt8]) async {
+    extension Socket.Writer {
+        mutating func send(_ octets: [UInt8]) async {
             let bytes = octets.map(Byte.init(bitPattern:))
-            var offset = 0
-            while offset < bytes.count {
-                let rest = Array(bytes[offset...])
-                do throws(Socket.Error) {
-                    offset += Int(bitPattern: try await write(from: rest.span))
-                } catch {
-                    return
-                }
-            }
+            do throws(Socket.Failure) { try await write(bytes.span) } catch {}
         }
     }
 #endif
