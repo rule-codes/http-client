@@ -76,6 +76,9 @@
     import IETF_RFC_9110
     import IETF_RFC_9112
     import TLS
+    #if os(macOS)
+        import TLS_Security
+    #endif
 
     extension HTTP.Client {
         enum Network {}
@@ -83,6 +86,9 @@
 
     extension HTTP.Client.Network {
         static let trust: TLS.Trust = {
+            #if os(macOS)
+                if let system = TLS.Trust.system() { return system }
+            #endif
             do {
                 return try TLS.Trust.platform() ?? TLS.Trust(anchors: [])
             } catch {

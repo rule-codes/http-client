@@ -154,6 +154,7 @@ let package = Package(
                     condition: .when(platforms: network)
                 ),
                 .product(name: "TLS", package: "tls", condition: .when(platforms: network)),
+                .product(name: "TLS Security", package: "tls", condition: .when(platforms: [.macOS])),
                 .product(
                     name: "IETF RFC 9112",
                     package: "ietf-rfc-9112",
