@@ -208,7 +208,7 @@
 
                 static func port(of listener: borrowing Socket.Listener) throws(Socket.Failure) -> Int {
                     guard case .ipv4(let address) = try listener.address else { throw .right(.notConnected) }
-                    return Int(address.port)
+                    return Int(address.port.rawValue)
                 }
 
                 static func unused() async throws(Socket.Failure) -> Int {

@@ -2,6 +2,7 @@
     import Byte
     import HTTP
     import HTTP_Client
+    import IETF_RFC_768
     import IETF_RFC_3986
     import IETF_RFC_9110
     import IETF_RFC_9112
@@ -96,7 +97,7 @@
         }
 
         private func connect(_ endpoint: HTTP.Client.Network.Endpoint) async throws(HTTP.Client.Error) {
-            let addresses = try await endpoint.addresses().map { Socket.Address($0, port: endpoint.port) }
+            let addresses = try await endpoint.addresses().map { Socket.Address($0, port: IETF.RFC.`768`.Port(endpoint.port.value)) }
             let io: IO<Socket.Capabilities>
             do throws(Socket.Failure) { io = .events(on: try .shared()) } catch { throw .unreachable }
             let socket: Socket.Connection
