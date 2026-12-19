@@ -20,11 +20,11 @@ let package = Package(
         .library(name: "HTTP Client Network", targets: ["HTTP Client Network"]),
         .library(name: "HTTP Client Public", targets: ["HTTP Client Public"]),
         .library(name: "HTTP Client Interface", targets: ["HTTP Client Interface"]),
-        .library(name: "HTTP Client Rate", targets: ["HTTP Client Rate"]),
+        .library(name: "HTTP Client Throttle", targets: ["HTTP Client Throttle"]),
     ],
     traits: [
         .trait(name: "Interface", description: "HTTP Client Interface: a client is a transport of http-router, so an interface is built over it"),
-        .trait(name: "Rate", description: "HTTP Client Rate: a client that keeps under a rate and a client that retries a refused request, over rate"),
+        .trait(name: "Throttle", description: "HTTP Client Throttle: a client that keeps under a throttle and a client that retries a refused request, over throttle"),
         .trait(name: "AsyncHTTPClient", description: "A network transport for macOS and Linux, over AsyncHTTPClient"),
         .trait(name: "Socket", description: "A network transport for macOS and Linux, over socket, RFC 9112 and tls"),
         .trait(name: "Public", description: "A client that fetches public pages only, over a DNS resolver and the RFC 6890 ranges"),
@@ -42,13 +42,13 @@ let package = Package(
                 .trait(name: "JSON", condition: .when(traits: ["Interface"])),
             ]
         ),
-        .package(url: "https://github.com/rule-codes/rate", branch: "main"),
+        .package(url: "https://github.com/rule-codes/throttle", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/clock",
             branch: "main",
             traits: [
                 .defaults,
-                .trait(name: "Rate", condition: .when(traits: ["Rate"])),
+                .trait(name: "Throttle", condition: .when(traits: ["Throttle"])),
             ]
         ),
         .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
@@ -212,16 +212,16 @@ let package = Package(
             ]
         ),
         .target(
-            name: "HTTP Client Rate",
+            name: "HTTP Client Throttle",
             dependencies: [
                 .target(name: "HTTP Client"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Rate", package: "rate"),
+                .product(name: "Throttle", package: "throttle", condition: .when(traits: ["Throttle"])),
                 .product(name: "Clock Concurrency", package: "clock"),
-                .product(name: "Clock Rate Limiter", package: "clock"),
+                .product(name: "Clock Throttle", package: "clock"),
             ]
         ),
         .testTarget(
@@ -252,17 +252,17 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "HTTP Client Rate Tests",
+            name: "HTTP Client Throttle Tests",
             dependencies: [
                 .target(name: "HTTP Client"),
-                .target(name: "HTTP Client Rate"),
+                .target(name: "HTTP Client Throttle"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Rate", package: "rate"),
+                .product(name: "Throttle", package: "throttle", condition: .when(traits: ["Throttle"])),
                 .product(name: "Clock Concurrency", package: "clock"),
-                .product(name: "Clock Rate Limiter", package: "clock"),
+                .product(name: "Clock Throttle", package: "clock"),
             ]
         ),
         .testTarget(

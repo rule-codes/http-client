@@ -1,13 +1,13 @@
-#if Rate
+#if Throttle
     import Byte
     import Cardinal
     import Clock_Concurrency
-    import Clock_Rate_Limiter
+    import Clock_Throttle
     import HTTP
     import HTTP_Client
-    import HTTP_Client_Rate
+    import HTTP_Client_Throttle
     import IETF_RFC_9110
-    import Rate
+    import Throttle
     import Synchronization
     import Testing
 
@@ -53,8 +53,8 @@
             Request(method: method, target: IETF.RFC.`9110`.Target(unchecked: "/a"), headers: headers)
         }
 
-        static func backoff() throws(Rate.Limit.Error) -> Rate.Limit.Backoff {
-            try Rate.Limit.Backoff(first: .seconds(1), ceiling: .seconds(8))
+        static func backoff() throws(Throttle.Error) -> Throttle.Backoff {
+            try Throttle.Backoff(first: .seconds(1), ceiling: .seconds(8))
         }
     }
 
@@ -66,7 +66,7 @@
             @Test func `a client under a rate sends at once within the limit, and the next request at the instant the limit allows`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.ok])
-                let client = server.client.limited(to: [try Rate.Limit(2, per: .seconds(1))], clock: clock)
+                let client = server.client.limited(to: [try Throttle(2, per: .seconds(1))], clock: clock)
                 _ = try await client.send(Paced.request(.get))
                 _ = try await client.stream(Paced.request(.get))
                 #expect(server.count == 2)
@@ -81,7 +81,7 @@
             @Test func `a request that waits for the rate and is cancelled fails as interrupted and is not sent`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.ok])
-                let client = server.client.limited(to: [try Rate.Limit(1, per: .seconds(1))], clock: clock)
+                let client = server.client.limited(to: [try Throttle(1, per: .seconds(1))], clock: clock)
                 _ = try await client.send(Paced.request(.get))
                 let task = Task.immediate { @MainActor in try await client.send(Paced.request(.get)) }
                 task.cancel()

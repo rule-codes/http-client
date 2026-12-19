@@ -1,17 +1,17 @@
-#if Rate
+#if Throttle
     import Byte
     import Cardinal
     import Clock_Concurrency
     import HTTP
     import HTTP_Client
     import IETF_RFC_9110
-    import Rate
+    import Throttle
 
     extension HTTP.Client {
         struct Retry<Timer: Clock.Nonsending>: Sendable where Timer.Duration == Swift.Duration {
             let limit: Cardinal
 
-            let backoff: Rate.Limit.Backoff
+            let backoff: Throttle.Backoff
 
             let clock: Timer
         }

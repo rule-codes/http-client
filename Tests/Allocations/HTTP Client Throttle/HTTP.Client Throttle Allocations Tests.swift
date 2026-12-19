@@ -3,12 +3,12 @@
     import Byte
     import Cardinal
     import Clock_Concurrency
-    import Clock_Rate_Limiter
+    import Clock_Throttle
     import HTTP
     import HTTP_Client
-    import HTTP_Client_Rate
+    import HTTP_Client_Throttle
     import IETF_RFC_9110
-    import Rate
+    import Throttle
     import Testing
 
     extension Allocations {
@@ -16,9 +16,9 @@
 
         @Test
         func `paced clients`() throws {
-            let limits = [try Rate.Limit(2, per: .seconds(1))]
+            let limits = [try Throttle(2, per: .seconds(1))]
             let limiter = Clock.Limiter<Int, ContinuousClock>(limits, clock: ContinuousClock())
-            let backoff = try Rate.Limit.Backoff(first: .seconds(1), ceiling: .seconds(8))
+            let backoff = try Throttle.Backoff(first: .seconds(1), ceiling: .seconds(8))
             Self.record("HTTP.Client.Whole.init()", expected: 0) {
                 Benchmark.consume(HTTP.Client.Whole())
             }

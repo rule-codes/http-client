@@ -1,4 +1,4 @@
-#if Rate
+#if Throttle
     public import HTTP
     public import HTTP_Client
 

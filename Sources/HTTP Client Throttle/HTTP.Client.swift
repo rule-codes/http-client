@@ -1,10 +1,10 @@
-#if Rate
+#if Throttle
     public import Cardinal
     public import Clock_Concurrency
-    public import Clock_Rate_Limiter
+    public import Clock_Throttle
     public import HTTP
     public import HTTP_Client
-    public import Rate
+    public import Throttle
 
     extension HTTP.Client {
         public func limited<Key: Hashable & Sendable, Timer: Clock.Nonsending>(
@@ -35,7 +35,7 @@
         }
 
         public func limited<Timer: Clock.Nonsending>(
-            to limits: [Rate.Limit],
+            to limits: [Throttle],
             clock: Timer
         ) -> Self where Timer.Duration == Swift.Duration {
             limited(by: Clock.Limiter<HTTP.Client.Whole, Timer>(limits, clock: clock), for: HTTP.Client.Whole())
@@ -45,7 +45,7 @@
     extension HTTP.Client {
         public func retrying<Timer: Clock.Nonsending>(
             limit: Cardinal,
-            backoff: Rate.Limit.Backoff,
+            backoff: Throttle.Backoff,
             clock: Timer
         ) -> Self where Timer.Duration == Swift.Duration {
             let retry = HTTP.Client.Retry(limit: limit, backoff: backoff, clock: clock)
