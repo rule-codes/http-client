@@ -1,6 +1,8 @@
 #if Socket && !AsyncHTTPClient && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Domain_Name_System
+    import Domain_Name_System_IETF_RFC_3986
     import Domain_Name_System_ISO_9945
+    import Either
     import HTTP
     import HTTP_Client
     import IETF_RFC_1035
@@ -42,25 +44,10 @@
 
         func addresses() async throws(HTTP.Client.Error) -> [IP.Address] {
             if let pinned { return [pinned] }
-            switch host {
-            case .ipv4(let address):
-                return [.v4(address)]
-
-            case .ipv6(let address):
-                return [.v6(address.address)]
-
-            case .registeredName(let name):
-                let domain: IETF.RFC.`1035`.Domain
-                do throws(IETF.RFC.`1035`.Domain.Error) {
-                    domain = try IETF.RFC.`1035`.Domain(name)
-                } catch {
-                    throw .unreachable
-                }
-                do throws(DNS.Resolver.System.Failure) {
-                    return try await DNS.Resolver.System().resolve(DNS.Query(name: domain))
-                } catch {
-                    throw .unreachable
-                }
+            do throws(Either<IETF.RFC.`1035`.Domain.Error, DNS.Resolver.System.Failure>) {
+                return try await DNS.Resolver.System().addresses(of: host)
+            } catch {
+                throw .unreachable
             }
         }
 

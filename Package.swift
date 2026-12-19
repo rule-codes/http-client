@@ -69,7 +69,11 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/domain-name-system",
             branch: "main",
-            traits: [.defaults, .trait(name: "ISO_9945", condition: .when(traits: ["Socket"]))]
+            traits: [
+                .defaults,
+                .trait(name: "ISO_9945", condition: .when(traits: ["Socket"])),
+                .trait(name: "IETF_RFC_3986", condition: .when(traits: ["Socket", "Public"])),
+            ]
         ),
         .package(
             url: "https://github.com/rule-codes/socket",
@@ -185,6 +189,11 @@ let package = Package(
                     package: "domain-name-system",
                     condition: .when(platforms: network)
                 ),
+                .product(
+                    name: "Domain Name System IETF RFC 3986",
+                    package: "domain-name-system",
+                    condition: .when(platforms: network)
+                ),
             ]
         ),
         .target(
@@ -199,6 +208,8 @@ let package = Package(
                 .product(name: "IETF RFC 6890", package: "ietf-rfc-6890"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "Domain Name System", package: "domain-name-system"),
+                .product(name: "Domain Name System IETF RFC 3986", package: "domain-name-system"),
+                .product(name: "Either", package: "either"),
             ]
         ),
         .target(

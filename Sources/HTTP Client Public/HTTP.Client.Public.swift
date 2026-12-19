@@ -1,6 +1,8 @@
 #if Public
     public import Byte
     public import Domain_Name_System
+    import Domain_Name_System_IETF_RFC_3986
+    import Either
     public import HTTP
     public import HTTP_Client
     public import IP_Address
@@ -16,7 +18,7 @@
             public let redirects: Cardinal
             public let size: Index<Byte>.Count
             public let media: [IETF.RFC.`9110`.MediaType]
-            let resolve: @Sendable (DNS.Query) async -> [IP.Address]?
+            let resolve: @Sendable (IETF.RFC.`3986`.URI.Host) async throws(Error) -> [IP.Address]
 
             public init<Resolver: DNS.Resolver.`Protocol`>(
                 connect: @escaping @Sendable (IP.Address) -> HTTP.Client,
@@ -29,11 +31,14 @@
                 self.redirects = redirects
                 self.size = size
                 self.media = media
-                self.resolve = { query in
-                    do throws(Resolver.Failure) {
-                        return try await resolver.resolve(query)
+                self.resolve = { host throws(Error) in
+                    do throws(Either<IETF.RFC.`1035`.Domain.Error, Resolver.Failure>) {
+                        return try await resolver.addresses(of: host)
                     } catch {
-                        return nil
+                        switch error {
+                        case .left: throw .malformed
+                        case .right: throw .unresolved
+                        }
                     }
                 }
             }
@@ -112,18 +117,8 @@
         }
 
         func addresses(of host: IETF.RFC.`3986`.URI.Host) async throws(Error) -> [IP.Address] {
-            if let v4 = host.ipv4Address { return [.v4(v4)] }
-            if let v6 = host.ipv6Address { return [.v6(v6)] }
-            guard let name = host.registeredNameValue else { throw .malformed }
-            let domain: IETF.RFC.`1035`.Domain
-            do throws(IETF.RFC.`1035`.Domain.Error) {
-                domain = try IETF.RFC.`1035`.Domain(name)
-            } catch {
-                throw .malformed
-            }
-            guard let addresses = await resolve(DNS.Query(name: domain)), !addresses.isEmpty else {
-                throw .unresolved
-            }
+            let addresses = try await resolve(host)
+            guard !addresses.isEmpty else { throw .unresolved }
             return addresses
         }
 
