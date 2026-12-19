@@ -14,15 +14,13 @@
             let scheme: String?
             let host: IETF.RFC.`3986`.URI.Host?
 
-            // swift-linter:disable:next raw concept
-            // REASON: the port as the URI holds it, only compared.
-            let port: UInt16?
+            let port: IETF.RFC.`3986`.URI.Port?
 
             init(_ address: IETF.RFC.`3986`.URI) {
                 let scheme = address.scheme
                 self.scheme = scheme.map { $0.value.lowercased() }
                 self.host = address.host
-                self.port = address.port?.value ?? scheme.map { $0.isSecure ? 443 : 80 }
+                self.port = address.port ?? scheme.map { IETF.RFC.`3986`.URI.Port($0.isSecure ? 443 : 80) }
             }
         }
     }

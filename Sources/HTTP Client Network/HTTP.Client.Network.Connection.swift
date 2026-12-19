@@ -96,7 +96,7 @@
         }
 
         private func connect(_ endpoint: HTTP.Client.Network.Endpoint) async throws(HTTP.Client.Error) {
-            let addresses = try await endpoint.addresses().map { Socket.Address($0, port: IETF.RFC.`3986`.URI.Port(endpoint.port)) }
+            let addresses = try await endpoint.addresses().map { Socket.Address($0, port: endpoint.port) }
             let io: IO<Socket.Capabilities>
             do throws(Socket.Failure) { io = .events(on: try .shared()) } catch { throw .unreachable }
             let socket: Socket.Connection

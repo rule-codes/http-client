@@ -15,9 +15,7 @@
         struct Endpoint: Sendable {
             let host: IETF.RFC.`3986`.URI.Host
 
-            // swift-linter:disable:next raw concept
-            // REASON: the TCP port handed straight to Socket.Address, which takes UInt16.
-            let port: UInt16
+            let port: IETF.RFC.`3986`.URI.Port
 
             let secure: Bool
 
@@ -37,7 +35,7 @@
             else { throw .malformed }
             self.host = host
             self.secure = scheme.isSecure
-            self.port = address.port?.value ?? (scheme.isSecure ? 443 : 80)
+            self.port = address.port ?? IETF.RFC.`3986`.URI.Port(scheme.isSecure ? 443 : 80)
             self.authority = String(base.value.dropFirst(scheme.value.count + 3))
             self.pinned = pinned
         }
