@@ -238,9 +238,7 @@
                             closed()
                         }
                     }
-                    // swift-linter:disable:next do throws for typed catch
-                    // REASON: `body` throws untyped errors.
-                    do {
+                    do throws(any Swift.Error) {
                         try await body(port)
                     } catch {
                         server.cancel()
