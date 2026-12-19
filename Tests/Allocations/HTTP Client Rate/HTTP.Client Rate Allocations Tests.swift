@@ -17,7 +17,7 @@
         @Test
         func `paced clients`() throws {
             let limits = [try Rate.Limit(2, per: .seconds(1))]
-            let limiter = Rate.Limiter<Int, ContinuousClock>(limits, clock: ContinuousClock())
+            let limiter = Clock.Limiter<Int, ContinuousClock>(limits, clock: ContinuousClock())
             let backoff = try Rate.Limit.Backoff(first: .seconds(1), ceiling: .seconds(8))
             Self.record("HTTP.Client.Whole.init()", expected: 0) {
                 Benchmark.consume(HTTP.Client.Whole())

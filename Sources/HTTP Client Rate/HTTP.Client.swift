@@ -8,11 +8,11 @@
 
     extension HTTP.Client {
         public func limited<Key: Hashable & Sendable, Timer: Clock.Nonsending>(
-            by limiter: Rate.Limiter<Key, Timer>,
+            by limiter: Clock.Limiter<Key, Timer>,
             for key: Key
         ) -> Self where Timer.Duration == Swift.Duration {
             let admit: @Sendable () async throws(HTTP.Client.Error) -> Void = { () async throws(HTTP.Client.Error) in
-                do throws(Rate.Limiter<Key, Timer>.Error) {
+                do throws(Clock.Limiter<Key, Timer>.Error) {
                     try await limiter.admission(for: key)
                 } catch {
                     switch error {
@@ -38,7 +38,7 @@
             to limits: [Rate.Limit],
             clock: Timer
         ) -> Self where Timer.Duration == Swift.Duration {
-            limited(by: Rate.Limiter<HTTP.Client.Whole, Timer>(limits, clock: clock), for: HTTP.Client.Whole())
+            limited(by: Clock.Limiter<HTTP.Client.Whole, Timer>(limits, clock: clock), for: HTTP.Client.Whole())
         }
     }
 
