@@ -1,6 +1,7 @@
 #if Public
     public import HTTP
     public import HTTP_Client
+    public import IETF_RFC_6761
     public import IP_Address
 
     extension HTTP.Client.Public {
@@ -11,6 +12,7 @@
             case userinfo
             case unresolved
             case restricted(IP.Address)
+            case reserved(IETF.RFC.`6761`.Name)
             case redirects
             case media
             case client(HTTP.Client.Error)

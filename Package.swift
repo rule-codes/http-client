@@ -66,6 +66,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-1035", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-768", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-6761", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6890", branch: "main"),
         .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
         .package(
@@ -208,6 +209,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Public"])),
                 .product(name: "IETF RFC 1035", package: "ietf-rfc-1035", condition: .when(traits: ["Public"])),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Public"])),
+                .product(name: "IETF RFC 6761", package: "ietf-rfc-6761", condition: .when(traits: ["Public"])),
                 .product(name: "IETF RFC 6890", package: "ietf-rfc-6890", condition: .when(traits: ["Public"])),
                 .product(name: "IP Address", package: "ip-address", condition: .when(traits: ["Public"])),
                 .product(name: "Domain Name System", package: "domain-name-system", condition: .when(traits: ["Public"])),
@@ -312,6 +314,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 6761", package: "ietf-rfc-6761"),
                 .product(name: "IETF RFC 6890", package: "ietf-rfc-6890"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "Domain Name System", package: "domain-name-system"),

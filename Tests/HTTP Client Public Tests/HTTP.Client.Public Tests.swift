@@ -8,6 +8,7 @@
     import IETF_RFC_1035
     import IANA_Media_Types
     import IETF_RFC_3986
+    import IETF_RFC_6761
     import IETF_RFC_9110
     import Testing
 
@@ -266,6 +267,78 @@
         @Test func `an oversized body is cut off at the limit`() async throws {
             let response = try await Self.client(size: 64).get(Self.uri("http://example.com/large"))
             #expect(response.content == Self.bytes(String(repeating: "a", count: 64)))
+        }
+        static func admitted(_ text: String) throws -> Bool {
+            let address = try Self.uri(text)
+            do throws(HTTP.Client.Public.Error) {
+                try HTTP.Client.Public.admit(address)
+                return true
+            } catch {
+                return false
+            }
+        }
+
+        @Test func `a public name or a public address may be reached`() throws {
+            #expect(try Self.admitted("https://www.example.com/"))
+            #expect(try Self.admitted("https://93.184.215.14/"))
+            #expect(try Self.admitted("https://[2606:2800:21f:cb07::6820]/"))
+            #expect(try Self.admitted("https://www.example.test/"))
+        }
+
+        @Test func `a private, loopback or link-local IPv4 literal is refused`() throws {
+            for (text, address) in [
+                ("http://10.0.0.7/", Self.v4(10, 0, 0, 7)),
+                ("http://127.0.0.1/", Self.v4(127, 0, 0, 1)),
+                ("http://169.254.169.254/", Self.v4(169, 254, 169, 254)),
+            ] {
+                #expect(throws: HTTP.Client.Public.Error.restricted(address)) {
+                    try HTTP.Client.Public.admit(Self.uri(text))
+                }
+            }
+        }
+
+        @Test func `a loopback, link-local or unique-local IPv6 literal is refused`() throws {
+            for (text, address) in [
+                ("http://[::1]/", IETF.RFC.`4291`.IPv6.Address(0, 0, 0, 0, 0, 0, 0, 1)),
+                ("http://[fe80::1]/", IETF.RFC.`4291`.IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 1)),
+                ("http://[fd00::1]/", IETF.RFC.`4291`.IPv6.Address(0xfd00, 0, 0, 0, 0, 0, 0, 1)),
+            ] {
+                #expect(throws: HTTP.Client.Public.Error.restricted(.v6(address))) {
+                    try HTTP.Client.Public.admit(Self.uri(text))
+                }
+            }
+        }
+
+        @Test func `a name under localhost is refused, as RFC 6761 section 6.3 makes it loopback`() throws {
+            for text in ["http://localhost/", "http://api.LOCALHOST./"] {
+                #expect(throws: HTTP.Client.Public.Error.reserved(.localhost)) {
+                    try HTTP.Client.Public.admit(Self.uri(text))
+                }
+            }
+        }
+
+        @Test func `a name under invalid is refused, as RFC 6761 section 6.4 makes it never resolve`() throws {
+            #expect(throws: HTTP.Client.Public.Error.reserved(.invalid)) {
+                try HTTP.Client.Public.admit(Self.uri("https://host.invalid/"))
+            }
+        }
+
+        @Test func `an address with another scheme, user information or no host is refused`() throws {
+            #expect(throws: HTTP.Client.Public.Error.scheme) {
+                try HTTP.Client.Public.admit(Self.uri("ftp://example.com/"))
+            }
+            #expect(throws: HTTP.Client.Public.Error.userinfo) {
+                try HTTP.Client.Public.admit(Self.uri("http://user@example.com/"))
+            }
+            #expect(throws: HTTP.Client.Public.Error.malformed) {
+                try HTTP.Client.Public.admit(Self.uri("http:/path"))
+            }
+        }
+
+        @Test func `a name under localhost is refused before it is resolved`() async {
+            await #expect(throws: HTTP.Client.Public.Error.reserved(.localhost)) {
+                try await Self.client().get(Self.uri("http://api.localhost/"))
+            }
         }
     }
 #endif

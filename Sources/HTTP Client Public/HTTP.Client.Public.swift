@@ -7,6 +7,7 @@
     public import HTTP_Client
     public import IP_Address
     import IETF_RFC_1035
+    import IETF_RFC_6761
     public import IETF_RFC_3986
     import IETF_RFC_6890
     public import IETF_RFC_9110
@@ -50,7 +51,7 @@
             _ request: IETF.RFC.`9110`.Message.Request<[Byte]>
         ) async throws(Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
             guard case .resource(let address) = request.target else { throw .malformed }
-            let checked = try await admit(address)
+            let checked = try await destination(of: address)
             do throws(HTTP.Client.Error) {
                 return try await connect(checked).send(request)
             } catch {
@@ -93,6 +94,39 @@
     }
 
     extension HTTP.Client.Public {
+        @discardableResult
+        public static func admit(
+            _ address: IETF.RFC.`3986`.URI
+        ) throws(Error) -> IETF.RFC.`3986`.URI.Host {
+            guard address.isHTTP else { throw .scheme }
+            guard address.userinfo == nil else { throw .userinfo }
+            guard let host = address.host else { throw .malformed }
+            try admit(host)
+            return host
+        }
+
+        public static func admit(_ host: IETF.RFC.`3986`.URI.Host) throws(Error) {
+            switch host {
+            case .ipv4(let address): try admit(.v4(address))
+            case .ipv6(let scoped): try admit(.v6(scoped.address))
+
+            case .registeredName(let name):
+                guard let reserved = IETF.RFC.`6761`.name(containing: name) else { return }
+                guard reserved.resolution == .ordinary else { throw .reserved(reserved) }
+            }
+        }
+
+        public static func admit(_ address: IP.Address) throws(Error) {
+            let reachable =
+                switch address {
+                case .v4(let v4): IETF.RFC.`6890`.IPv4.isGloballyReachable(v4)
+                case .v6(let v6): IETF.RFC.`6890`.IPv6.isGloballyReachable(v6)
+                }
+            guard reachable else { throw .restricted(address) }
+        }
+    }
+
+    extension HTTP.Client.Public {
 
         static let credentials: [IETF.RFC.`9110`.Field.Name] = [
             .authorization,
@@ -104,14 +138,10 @@
             .movedPermanently, .found, .seeOther, .temporaryRedirect, .permanentRedirect,
         ]
 
-        func admit(_ address: IETF.RFC.`3986`.URI) async throws(Error) -> IP.Address {
-            guard address.isHTTP else { throw .scheme }
-            guard address.userinfo == nil else { throw .userinfo }
-            guard let host = address.host else { throw .malformed }
+        func destination(of address: IETF.RFC.`3986`.URI) async throws(Error) -> IP.Address {
+            let host = try Self.admit(address)
             let candidates = try await addresses(of: host)
-            for candidate in candidates where !Self.isGloballyReachable(candidate) {
-                throw .restricted(candidate)
-            }
+            for candidate in candidates { try Self.admit(candidate) }
             guard let first = candidates.first else { throw .unresolved }
             return first
         }
@@ -120,13 +150,6 @@
             let addresses = try await resolve(host)
             guard !addresses.isEmpty else { throw .unresolved }
             return addresses
-        }
-
-        static func isGloballyReachable(_ address: IP.Address) -> Bool {
-            switch address {
-            case .v4(let v4): IETF.RFC.`6890`.IPv4.isGloballyReachable(v4)
-            case .v6(let v6): IETF.RFC.`6890`.IPv6.isGloballyReachable(v6)
-            }
         }
 
         func accepted(
