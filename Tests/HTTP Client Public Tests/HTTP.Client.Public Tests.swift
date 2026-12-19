@@ -6,6 +6,7 @@
     import HTTP_Client_Public
     import IP_Address
     import IETF_RFC_1035
+    import IANA_Media_Types
     import IETF_RFC_3986
     import IETF_RFC_9110
     import Testing

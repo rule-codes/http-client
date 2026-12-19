@@ -133,11 +133,8 @@
             _ response: IETF.RFC.`9110`.Message.Response<[Byte]>
         ) throws(Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
             guard let field = response.headers[.contentType].first,
-                let type = IETF.RFC.`9110`.MediaType(parsing: field.description),
-                media.contains(where: { admitted in
-                    admitted.type.lowercased() == type.type.lowercased()
-                        && admitted.subtype.lowercased() == type.subtype.lowercased()
-                })
+                let type = try? IETF.RFC.`9110`.MediaType(field.text),
+                media.contains(where: { $0.type == type.type && $0.subtype == type.subtype })
             else { throw .media }
             var response = response
             response.content = response.content.map { Array($0.prefix(size)) }
