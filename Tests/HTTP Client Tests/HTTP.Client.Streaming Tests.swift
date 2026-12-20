@@ -30,7 +30,7 @@ extension HTTP.Client.Streaming {
             }
         }
 
-        @Test func `a streamed answer read through the in-process client: status, headers, then the chunks in order and whole`()
+        @Test(.timeLimit(.minutes(1))) func `a streamed answer read through the in-process client: status, headers, then the chunks in order and whole`()
             async throws
         {
             let events = ["data: one\n\n", "data: two\n\n", "", "data: three\n\n"].map(Self.bytes)
@@ -49,7 +49,7 @@ extension HTTP.Client.Streaming {
             #expect(failure == nil)
         }
 
-        @Test func `a body made from a server's async sequence gives that sequence's chunks`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a body made from a server's async sequence gives that sequence's chunks`() async throws {
             let (stream, continuation) = AsyncStream<[Byte]>.makeStream()
             let client = HTTP.Client.Streaming.answered { _ in
                 IETF.RFC.`9110`.Message.Response(status: .ok, content: HTTP.Client.Body(stream))
@@ -64,7 +64,7 @@ extension HTTP.Client.Streaming {
             #expect(failure == nil)
         }
 
-        @Test func `a failure in the middle of the body reaches the reader as HTTP.Client.Error, after the chunks before it`()
+        @Test(.timeLimit(.minutes(1))) func `a failure in the middle of the body reaches the reader as HTTP.Client.Error, after the chunks before it`()
             async throws
         {
             let client = HTTP.Client.Streaming.answered { _ in

@@ -45,7 +45,7 @@ extension HTTP.Client.Wrappers {
     @Suite struct Unit {
         typealias Wrappers = HTTP.Client.Wrappers
 
-        @Test func `a client built from a send function streams the whole response as one chunk`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a client built from a send function streams the whole response as one chunk`() async throws {
             let client = HTTP.Client.answered { _ in
                 Wrappers.Response(status: 201, content: Wrappers.Seen.bytes("abc"))
             }
@@ -58,7 +58,7 @@ extension HTTP.Client.Wrappers {
             #expect(chunks == [Wrappers.Seen.bytes("abc")])
         }
 
-        @Test func `a client built from a streaming client sends by joining the chunks`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a client built from a streaming client sends by joining the chunks`() async throws {
             let client = HTTP.Client(
                 streaming: .answered { _ in
                     IETF.RFC.`9110`.Message.Response(
@@ -71,14 +71,14 @@ extension HTTP.Client.Wrappers {
             #expect(response.content == Wrappers.Seen.bytes("abc"))
         }
 
-        @Test func `a client pointed at an origin resolves an origin-form target against it, for send and for stream`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a client pointed at an origin resolves an origin-form target against it, for send and for stream`() async throws {
             let seen = Wrappers.Seen()
             let client = seen.client.origin(try IETF.RFC.`3986`.URI("https://api.example.com"))
             try await Wrappers.both(client, Wrappers.get("/orders?limit=2"))
             #expect(seen.all.map(\.target.reference) == ["https://api.example.com/orders?limit=2", "https://api.example.com/orders?limit=2"])
         }
 
-        @Test func `a client pointed at an origin refuses a target that is an address of its own`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a client pointed at an origin refuses a target that is an address of its own`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer("secret").origin(try IETF.RFC.`3986`.URI("https://api.example.com"))
             let foreign = Wrappers.get("https://elsewhere.example.org/orders")
@@ -87,7 +87,7 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.isEmpty)
         }
 
-        @Test func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer("t0ken")
             let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Basic abc"))
@@ -95,7 +95,7 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.map { $0.headers[.authorization].map(\.rawValue) } == [["Bearer t0ken"], ["Bearer t0ken"]])
         }
 
-        @Test func `a client with Basic credentials sets Authorization, in place of one the request has`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a client with Basic credentials sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.basic(IETF.RFC.`7617`.Basic(userID: "api", password: "key-secret"))
             let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Bearer abc"))
@@ -107,7 +107,7 @@ extension HTTP.Client.Wrappers {
             #expect(throws: IETF.RFC.`9110`.Field.Error.self) { _ = try Wrappers.Seen().client.bearer("a\r\nb") }
         }
 
-        @Test func `a client with a fixed header adds it, and keeps a header of that name that the request has`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a client with a fixed header adds it, and keeps a header of that name that the request has`() async throws {
             let seen = Wrappers.Seen()
             let name = IETF.RFC.`9110`.Field.Name(unchecked: "X-Version")
             let client = seen.client.header(IETF.RFC.`9110`.Field(name: name, value: .init(unchecked: "2026-12")))

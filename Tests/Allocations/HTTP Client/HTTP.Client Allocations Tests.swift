@@ -78,7 +78,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `sending`() {
             Self.record("HTTP.Client.send(_:)", expected: 1) {
                 do { Benchmark.consume(try await Self.client.send(Self.request)) } catch {}

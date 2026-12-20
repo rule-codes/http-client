@@ -89,7 +89,7 @@
                 }
             }
 
-            @Test func `the client sends the request and gives the whole answer, a 404 included`() async throws {
+            @Test(.timeLimit(.minutes(1))) func `the client sends the request and gives the whole answer, a 404 included`() async throws {
                 let client = HTTP.Client.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                 var request = Self.get("/echo")
                 request.method = .post
@@ -106,7 +106,7 @@
                 #expect(missing.content.map(Self.text) == "gone")
             }
 
-            @Test func `a streamed answer: status and headers, then the body whole and in order`() async throws {
+            @Test(.timeLimit(.minutes(1))) func `a streamed answer: status and headers, then the body whole and in order`() async throws {
                 let response = try await HTTP.Client.Streaming.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                     .send(Self.get("/stream"))
                 #expect(response.status.code == 200)
@@ -116,7 +116,7 @@
                 #expect(failure == nil)
             }
 
-            @Test func `a body that breaks after it began fails the reader with interrupted`() async throws {
+            @Test(.timeLimit(.minutes(1))) func `a body that breaks after it began fails the reader with interrupted`() async throws {
                 let response = try await HTTP.Client.Streaming.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                     .send(Self.get("/broken"))
                 let (bytes, failure) = await Self.read(response.content)
@@ -124,7 +124,7 @@
                 #expect(failure == .interrupted)
             }
 
-            @Test func `a request that fails before the answer is unreachable`() async {
+            @Test(.timeLimit(.minutes(1))) func `a request that fails before the answer is unreachable`() async {
                 await #expect(throws: HTTP.Client.Error.unreachable) {
                     _ = try await HTTP.Client.Streaming.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                         .send(Self.get("/unreachable"))

@@ -11,7 +11,7 @@ extension HTTP.Client {
 
 extension HTTP.Client.Local {
     @Suite struct Unit {
-        @Test func `an in-process client hands the request to the answer and returns its response`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `an in-process client hands the request to the answer and returns its response`() async throws {
             let client = HTTP.Client.answered { request in
                 IETF.RFC.`9110`.Message.Response(status: 200, content: request.content.map { Array($0.reversed()) })
             }
