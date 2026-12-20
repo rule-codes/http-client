@@ -20,6 +20,8 @@
 
             private var framing: Framing = .done
 
+            private var closed = false
+
             private init() {}
         }
     }
@@ -66,9 +68,22 @@
         }
 
         func close() async {
+            closed = true
             framing = .done
             buffered = []
             guard let connection = stream.take() else { return }
+            await Self.shut(connection)
+        }
+
+        private func restore(
+            _ connection: consuming Stream.Duplex<Reader, Writer>
+        ) -> Stream.Duplex<Reader, Writer>? {
+            guard !closed, stream == nil else { return connection }
+            stream = consume connection
+            return nil
+        }
+
+        private static func shut(_ connection: consuming Stream.Duplex<Reader, Writer>) async {
             do throws(Failure) { try await connection.writer.finish() } catch {}
             await connection.reader.close()
         }
@@ -206,27 +221,34 @@
             let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: Self.chunk)
             defer { unsafe buffer.deallocate() }
             var output = unsafe OutputSpan(buffer: buffer, initializedCount: 0)
+            var failed = false
             do throws(Failure) {
                 _ = try await connection.reader.read(into: &output)
             } catch {
-                _ = unsafe output.finalize(for: buffer)
-                stream = consume connection
-                throw .interrupted
+                failed = true
             }
             let count = unsafe output.finalize(for: buffer)
-            stream = consume connection
+            if let orphan = restore(connection) {
+                await Self.shut(orphan)
+                throw .interrupted
+            }
+            guard !failed else { throw .interrupted }
             return unsafe Array(buffer[..<count])
         }
 
         private func transmit(_ bytes: [Byte]) async throws(HTTP.Client.Error) {
             guard var connection = stream.take() else { throw .unreachable }
+            var failed = false
             do throws(Failure) {
                 try await connection.writer.write(bytes.span)
             } catch {
-                stream = consume connection
+                failed = true
+            }
+            if let orphan = restore(connection) {
+                await Self.shut(orphan)
                 throw .unreachable
             }
-            stream = consume connection
+            guard !failed else { throw .unreachable }
         }
     }
 #endif

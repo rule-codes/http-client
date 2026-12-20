@@ -1,24 +1,6 @@
 #if arch(wasm32)
-    public import Byte
-    public import HTTP
-    public import HTTP_Client
-    public import IETF_RFC_9110
-
-    extension HTTP.Client {
-        public static var fetch: Self {
-            Self { request throws(HTTP.Client.Error) in
-                let frame = HTTP.Client.Frame.request(request)
-                let bytes = await withUnsafeContinuation { (continuation: UnsafeContinuation<[UInt8]?, Never>) in
-                    let id = HTTP.Client.Fetch.Pending.add(continuation)
-                    frame.withUnsafeBytes { buffer in
-                        unsafe _send(id, buffer.baseAddress, Int32(buffer.count))
-                    }
-                }
-                guard let bytes else { throw .unreachable }
-                return try HTTP.Client.Frame.response(bytes)
-            }
-        }
-    }
+    import HTTP
+    import HTTP_Client
 
     extension HTTP.Client.Fetch {
         enum Pending {}
@@ -49,9 +31,6 @@
             continuation.resume(returning: bytes)
         }
     }
-
-    @_extern(wasm, module: "http_client_fetch", name: "send")
-    private func _send(_ id: Int32, _ pointer: UnsafeRawPointer?, _ count: Int32)
 
     @_extern(wasm, module: "http_client_fetch", name: "take")
     private func _take(_ id: Int32, _ pointer: UnsafeMutableRawPointer?, _ capacity: Int32) -> Int32

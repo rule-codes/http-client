@@ -155,10 +155,10 @@
         func accepted(
             _ response: IETF.RFC.`9110`.Message.Response<[Byte]>
         ) throws(Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
-            guard let field = response.headers[.contentType].first,
-                let type = try? IETF.RFC.`9110`.MediaType(field.text),
-                media.contains(where: { $0.type == type.type && $0.subtype == type.subtype })
-            else { throw .media }
+            guard let field = response.headers[.contentType].first else { throw .media }
+            let type: IETF.RFC.`9110`.MediaType
+            do { type = try IETF.RFC.`9110`.MediaType(field.text) } catch { throw .media }
+            guard media.contains(where: { $0.type == type.type && $0.subtype == type.subtype }) else { throw .media }
             var response = response
             response.content = response.content.map { Array($0.prefix(size)) }
             return response

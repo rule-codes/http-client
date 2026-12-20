@@ -1,6 +1,7 @@
 #if AsyncHTTPClient && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import AsyncHTTPClient
     import Byte
+    import Cardinal
     import HTTP
     import HTTP_Client
     import IETF_RFC_3986
@@ -68,13 +69,59 @@
             duration.components.seconds * 1_000_000_000 + duration.components.attoseconds / 1_000_000_000
         }
     }
+
+    extension HTTP.Client.Network {
+        static func whole(
+            _ request: IETF.RFC.`9110`.Message.Request<[Byte]>,
+            over client: HTTPClient,
+            limit: Cardinal,
+            timeout: Duration,
+            clock: some Clock<Duration>
+        ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
+            let limit = Int(clamping: limit)
+            let outgoing = try outgoing(request)
+            let deadline = NIODeadline.now() + .nanoseconds(nanoseconds(timeout))
+            do {
+                return try await withThrowingTaskGroup(of: IETF.RFC.`9110`.Message.Response<[Byte]>?.self) { group in
+                    group.addTask {
+                        let response = try await client.execute(outgoing, deadline: deadline)
+                        var body: [Byte] = []
+                        for try await chunk in response.body {
+                            body.append(
+                                contentsOf: chunk.readableBytesView.prefix(limit + 1 - body.count).map(
+                                    Byte.init(bitPattern:)
+                                )
+                            )
+                            if body.count > limit { break }
+                        }
+                        return IETF.RFC.`9110`.Message.Response(
+                            status: .init(Int(response.status.code)),
+                            headers: headers(response.headers),
+                            content: body
+                        )
+                    }
+                    group.addTask {
+                        try await clock.sleep(for: timeout)
+                        return nil
+                    }
+                    defer { group.cancelAll() }
+                    guard case let response?? = try await group.next() else { throw HTTP.Client.Error.unreachable }
+                    return response
+                }
+            } catch {
+                throw .unreachable
+            }
+        }
+    }
 #elseif Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Byte
+    import Cardinal
     import HTTP
     import HTTP_Client
     import IETF_RFC_3986
     import IETF_RFC_9110
     import IETF_RFC_9112
+    import IP_Address
     import TLS
     #if os(macOS)
         import TLS_Security
@@ -159,6 +206,38 @@
             }
             guard let outcome else { throw .unreachable }
             return try outcome.get()
+        }
+    }
+
+    extension HTTP.Client.Network {
+        static func whole(
+            _ request: IETF.RFC.`9110`.Message.Request<[Byte]>,
+            at address: IP.Address?,
+            limit: Cardinal,
+            timeout: Duration,
+            clock: some Clock<Duration>
+        ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
+            let limit = Int(clamping: limit)
+            let endpoint = try Endpoint(request.target, at: address)
+            let outgoing = try outgoing(request, to: endpoint)
+            let method = request.method
+            return try await within(timeout, clock: clock) { () async throws(HTTP.Client.Error) in
+                let (connection, status, headers) = try await Connection.open(
+                    endpoint,
+                    sending: outgoing,
+                    answering: method
+                )
+                var body: [Byte] = []
+                do throws(HTTP.Client.Error) {
+                    while body.count <= limit, let chunk = try await connection.next() {
+                        body.append(contentsOf: chunk.prefix(limit + 1 - body.count))
+                    }
+                } catch {
+                    throw .unreachable
+                }
+                await connection.close()
+                return IETF.RFC.`9110`.Message.Response(status: status, headers: headers, content: body)
+            }
         }
     }
 #endif
