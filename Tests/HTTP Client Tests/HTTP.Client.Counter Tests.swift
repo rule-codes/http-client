@@ -10,6 +10,7 @@ extension HTTP.Client {
         @Test
         func `the counter counts every call and each Not Found and Not Modified, and starts again from zero at each tally`() async throws {
             let counter = HTTP.Client.Counter()
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let answers = Mutex<[IETF.RFC.`9110`.Status]>([.ok, .notFound, .notModified, .notFound, .notFound])
             let client = counter.counting(
                 .answered { _ in

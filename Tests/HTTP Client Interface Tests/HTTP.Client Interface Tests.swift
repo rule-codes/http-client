@@ -22,6 +22,7 @@
             static let stored = [Depot.Parcel(id: "p1", label: "books", weight: 3)]
 
             final class Seen: Sendable {
+                // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
                 let requests = Mutex<[HTTP.Router.Request]>([])
 
                 var all: [HTTP.Router.Request] { requests.withLock { $0 } }

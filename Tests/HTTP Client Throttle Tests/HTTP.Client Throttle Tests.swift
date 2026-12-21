@@ -21,19 +21,20 @@
         typealias Response = IETF.RFC.`9110`.Message.Response<[Byte]>
 
         final class Server: Sendable {
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
             let answers: Mutex<[Response]>
 
-            let requests = Mutex<Int>(0)
+            let requests = Atomic<Int>(0)
 
             init(_ answers: [Response]) {
                 self.answers = Mutex(answers)
             }
 
-            var count: Int { requests.withLock { $0 } }
+            var count: Int { requests.load(ordering: .sequentiallyConsistent) }
 
             var client: HTTP.Client {
                 HTTP.Client.answered { _ in
-                    self.requests.withLock { $0 += 1 }
+                    self.requests.add(1, ordering: .sequentiallyConsistent)
                     return self.answers.withLock { $0.count > 1 ? $0.removeFirst() : $0[0] }
                 }
             }
@@ -176,14 +177,14 @@
             }
 
             @Test(.timeLimit(.minutes(1))) func `an error of the client is not retried`() async throws {
-                let calls = Mutex<Int>(0)
+                let calls = Atomic<Int>(0)
                 let client = HTTP.Client { _ throws(HTTP.Client.Error) in
-                    calls.withLock { $0 += 1 }
+                    calls.add(1, ordering: .sequentiallyConsistent)
                     throw .unreachable
                 }
                 .retrying(limit: 3, backoff: try Paced.backoff(), clock: Clock.Test())
                 await #expect(throws: HTTP.Client.Error.unreachable) { _ = try await client.send(Paced.request(.get)) }
-                #expect(calls.withLock { $0 } == 1)
+                #expect(calls.load(ordering: .sequentiallyConsistent) == 1)
             }
         }
     }
