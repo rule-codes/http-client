@@ -64,6 +64,18 @@ extension HTTP.Client.Frame.Response {
             #expect(throws: HTTP.Client.Error.malformed) { try HTTP.Client.Frame.response(Array("ok\n\n".utf8)) }
         }
 
+        @Test func `a response written as a frame reads back as the same status, fields and body`() throws {
+            let response = IETF.RFC.`9110`.Message.Response<[Byte]>(
+                status: 404,
+                headers: IETF.RFC.`9110`.Message.Headers([try IETF.RFC.`9110`.Field(name: "X-WP-Total", value: "12")]),
+                content: Array("none\nhere".utf8).map { Byte(bitPattern: $0) }
+            )
+            let read = try HTTP.Client.Frame.response(HTTP.Client.Frame.response(response))
+            #expect(read.status.code == 404)
+            #expect(read.headers.map(\.value.description) == ["12"])
+            #expect(read.content == response.content)
+        }
+
         @Test func `a response frame with no body has no content`() throws {
             #expect(try HTTP.Client.Frame.response(Array("204\n\n".utf8)).content == nil)
         }

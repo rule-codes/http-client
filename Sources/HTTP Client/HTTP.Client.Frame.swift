@@ -1,6 +1,5 @@
 public import Byte
 public import HTTP
-public import HTTP_Client
 public import IETF_RFC_9110
 
 extension HTTP.Client {
@@ -24,6 +23,25 @@ extension HTTP.Client.Frame {
         text += "\n"
         var bytes: [UInt8] = Array(text.utf8)
         for byte in request.content ?? [] {
+            bytes.append(byte.bitPattern)
+        }
+        return bytes
+    }
+
+    public static func response(_ response: IETF.RFC.`9110`.Message.Response<[Byte]>) -> [UInt8] {
+        var text: String = String(response.status.code)
+        text += "\n"
+        for field in response.headers {
+            let name: String = field.name.description
+            let value: String = field.value.description
+            text += name
+            text += ": "
+            text += value
+            text += "\n"
+        }
+        text += "\n"
+        var bytes: [UInt8] = Array(text.utf8)
+        for byte in response.content ?? [] {
             bytes.append(byte.bitPattern)
         }
         return bytes
