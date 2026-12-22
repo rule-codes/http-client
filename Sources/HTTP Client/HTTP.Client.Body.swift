@@ -24,7 +24,7 @@ extension HTTP.Client.Body: AsyncSequence {
 extension HTTP.Client.Body {
     public init(chunks: [[Byte]]) {
         self.init {
-            var rest = chunks[...]
+            var rest = ArraySlice(chunks)
             return HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in
                 rest.popFirst()
             }

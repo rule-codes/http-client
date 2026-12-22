@@ -55,6 +55,29 @@
                 )
             }
 
+            @Test func `a request body reaches the server`() async throws {
+                let (records, record) = AsyncStream<[UInt8]>.makeStream()
+                try await Local.serve(
+                    { port in
+                        _ = try await HTTP.Client.network(limit: 1024, timeout: .seconds(10))
+                            .send(
+                                IETF.RFC.`9110`.Message.Request(
+                                    method: .post,
+                                    target: IETF.RFC.`9110`.Target(unchecked: "http://127.0.0.1:\(port)/redirect"),
+                                    content: "sent-body".utf8.map { Byte(bitPattern: $0) }
+                                )
+                            )
+                        var received = ""
+                        for await bytes in records {
+                            received = Swift.String(decoding: bytes, as: UTF8.self)
+                            break
+                        }
+                        #expect(received.hasSuffix("sent-body"))
+                    },
+                    received: { record.yield($0) }
+                )
+            }
+
             @Test func `a body longer than the limit is cut to limit + 1 bytes`() async throws {
                 try await Local.serve { port in
                     let response = try await HTTP.Client.network(limit: 100, timeout: .seconds(10))
@@ -249,10 +272,18 @@
                     await server.value
                 }
 
+                static func complete(_ request: [UInt8]) -> Bool {
+                    guard let end = request.firstRange(of: Array("\r\n\r\n".utf8)) else { return false }
+                    let head = Swift.String(decoding: request[..<end.lowerBound], as: UTF8.self).lowercased()
+                    let declared = head.split(separator: "\r\n").first { $0.hasPrefix("content-length:") }
+                    let length = declared.flatMap { Swift.Int($0.dropFirst("content-length:".count).drop { $0 == " " }) } ?? 0
+                    return request.count - end.upperBound >= length
+                }
+
                 static func answer(_ connection: consuming Socket.Connection, received: ([UInt8]) -> Void) async {
                     var connection = connection
                     var request: [UInt8] = []
-                    while request.suffix(4) != Array("\r\n\r\n".utf8)[...] {
+                    while !complete(request) {
                         let bytes = await connection.reader.octets()
                         guard !bytes.isEmpty else { break }
                         request += bytes

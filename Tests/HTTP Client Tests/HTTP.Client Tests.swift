@@ -81,3 +81,37 @@ extension HTTP.Client.Frame.Response {
         }
     }
 }
+
+extension HTTP.Client.Frame.Request {
+    @Suite struct Fallback {
+        @Test func `a request whose target has no reference and no body is written with a slash and ends at the blank line`() {
+            let request = IETF.RFC.`9110`.Message.Request<[Byte]>(method: .options, target: .asterisk)
+
+            #expect(String(decoding: HTTP.Client.Frame.request(request), as: UTF8.self) == "OPTIONS\n/\n\n")
+        }
+    }
+}
+
+extension HTTP.Client.Frame.Response {
+    @Suite struct Bare {
+        @Test func `a response without a body is written as its status and a blank line`() {
+            let response = IETF.RFC.`9110`.Message.Response<[Byte]>(status: 204)
+
+            #expect(String(decoding: HTTP.Client.Frame.response(response), as: UTF8.self) == "204\n\n")
+        }
+    }
+}
+
+extension HTTP.Client {
+    @Suite struct Bodies {
+        @Test(.timeLimit(.minutes(1))) func `a body of chunks, and a body wrapping it, give the chunks in order`() async throws {
+            let chunks = ["ab", "c"].map { $0.utf8.map { Byte(bitPattern: $0) } }
+            var given: [[Byte]] = []
+            for try await chunk in HTTP.Client.Body(HTTP.Client.Body(chunks: chunks)) {
+                given.append(chunk)
+            }
+
+            #expect(given == chunks)
+        }
+    }
+}
