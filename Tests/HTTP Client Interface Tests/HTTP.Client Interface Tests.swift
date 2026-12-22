@@ -6,6 +6,7 @@
     import HTTP_Router
     import HTTP_Router_Interface
     import IETF_RFC_3986
+    import IETF_RFC_6750
     import IETF_RFC_9110
     import Synchronization
     import Testing
@@ -135,7 +136,7 @@
                     local.target = .init(unchecked: request.target.path.map { "\($0)" } ?? "/")
                     return await HTTP.answer(local, with: implementation)
                 }
-                .bearer("t0ken")
+                .bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))
                 .origin(try IETF.RFC.`3986`.URI("https://depot.example.com"))
                 try await Depot.API(over: client).ping()
                 #expect(seen.all.map(\.target.reference) == ["https://depot.example.com/ping"])

@@ -2,6 +2,7 @@ import Byte
 import HTTP
 import HTTP_Client
 import IETF_RFC_3986
+import IETF_RFC_6750
 import IETF_RFC_7617
 import IETF_RFC_9110
 import Synchronization
@@ -81,7 +82,7 @@ extension HTTP.Client.Wrappers {
 
         @Test(.timeLimit(.minutes(1))) func `a client pointed at an origin refuses a target that is an address of its own`() async throws {
             let seen = Wrappers.Seen()
-            let client = try seen.client.bearer("secret").origin(try IETF.RFC.`3986`.URI("https://api.example.com"))
+            let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "secret")).origin(try IETF.RFC.`3986`.URI("https://api.example.com"))
             let foreign = Wrappers.get("https://elsewhere.example.org/orders")
             await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.send(foreign) }
             await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.stream(foreign) }
@@ -90,7 +91,7 @@ extension HTTP.Client.Wrappers {
 
         @Test(.timeLimit(.minutes(1))) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
-            let client = try seen.client.bearer("t0ken")
+            let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))
             let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Basic abc"))
             try await Wrappers.both(client, Wrappers.get("/a", headers: [theirs]))
             #expect(seen.all.map { $0.headers[.authorization].map(\.rawValue) } == [["Bearer t0ken"], ["Bearer t0ken"]])
@@ -104,8 +105,8 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.map { $0.headers[.authorization].map(\.rawValue) } == [["Basic YXBpOmtleS1zZWNyZXQ="], ["Basic YXBpOmtleS1zZWNyZXQ="]])
         }
 
-        @Test func `a bearer token that cannot be a field value is refused when the client is built`() {
-            #expect(throws: IETF.RFC.`9110`.Field.Error.self) { _ = try Wrappers.Seen().client.bearer("a\r\nb") }
+        @Test func `a bearer token that cannot be a field value is refused when the token is built`() {
+            #expect(throws: IETF.RFC.`6750`.Bearer.Error.self) { _ = try IETF.RFC.`6750`.Bearer(token: "a\r\nb") }
         }
 
         @Test(.timeLimit(.minutes(1))) func `a client with a fixed header adds it, and keeps a header of that name that the request has`() async throws {

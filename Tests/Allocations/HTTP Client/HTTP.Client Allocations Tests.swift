@@ -4,6 +4,7 @@
     import HTTP
     import HTTP_Client
     import IETF_RFC_3986
+    import IETF_RFC_6750
     import IETF_RFC_9110
     import Testing
 
@@ -53,8 +54,9 @@
             Self.record("HTTP.Client.origin(_:)", expected: 2) {
                 Benchmark.consume(Self.client.origin(origin))
             }
+            let token = try IETF.RFC.`6750`.Bearer(token: "token")
             Self.record("HTTP.Client.bearer(_:)", expected: 3) {
-                do { Benchmark.consume(try Self.client.bearer("token")) } catch {}
+                do { Benchmark.consume(try Self.client.bearer(token)) } catch {}
             }
         }
 

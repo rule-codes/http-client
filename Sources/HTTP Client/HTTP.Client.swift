@@ -1,6 +1,7 @@
 public import Byte
 public import HTTP
 public import IETF_RFC_3986
+public import IETF_RFC_6750
 public import IETF_RFC_7617
 public import IETF_RFC_9110
 
@@ -90,20 +91,16 @@ extension HTTP.Client {
 }
 
 extension HTTP.Client {
-    public func bearer(_ token: String) throws(IETF.RFC.`9110`.Field.Error) -> Self {
-        let field = IETF.RFC.`9110`.Field(name: .authorization, value: try .init("Bearer " + token))
-        return prepared { request throws(HTTP.Client.Error) in
-            var request = request
-            request.headers.remove(.authorization)
-            request.headers.append(field)
-            return request
-        }
+    public func bearer(_ token: IETF.RFC.`6750`.Bearer) throws(IETF.RFC.`9110`.Field.Error) -> Self {
+        try authorized(by: token.authorizationHeaderValue())
     }
-}
 
-extension HTTP.Client {
     public func basic(_ credentials: IETF.RFC.`7617`.Basic) throws(IETF.RFC.`9110`.Field.Error) -> Self {
-        let field = IETF.RFC.`9110`.Field(name: .authorization, value: try .init(credentials.authorizationHeaderValue()))
+        try authorized(by: credentials.authorizationHeaderValue())
+    }
+
+    private func authorized(by authorization: String) throws(IETF.RFC.`9110`.Field.Error) -> Self {
+        let field = IETF.RFC.`9110`.Field(name: .authorization, value: try .init(authorization))
         return prepared { request throws(HTTP.Client.Error) in
             var request = request
             request.headers.remove(.authorization)
