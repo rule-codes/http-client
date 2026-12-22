@@ -1,23 +1,79 @@
 # http-client
 
-Use this package to send an RFC 9110 request and get its response without committing to how it travels. `HTTP.Client` is a value with two functions that throw `HTTP.Client.Error`: `send`, from `IETF.RFC.`9110`.Message.Request<[Byte]>` to `IETF.RFC.`9110`.Message.Response<[Byte]>`, and `stream`, which gives the same response with an `HTTP.Client.Body` of chunks as its content. With the trait `Interface` a client is an `HTTP.Transport` of http-router, so an interface whose operations have typed routes is built with `Owner(over: client)`. A client is wrapped by `origin(_:)`, `bearer(_:)`, `header(_:)` and `prepared(by:)`, and, with the trait `Throttle`, by `limited(to:clock:)` and `retrying(limit:backoff:clock:)`. Build a typed client for a contract on top of it: print the request with http-router, send it, and parse the reply the same router package defines. `HTTP.Client.answered(by:)` hands the request to a function in the same process, which is how a test sends every call through a server's answer without a network. `HTTP.Client.Streaming` is the same shape for an answer that arrives over time: its `send` returns the status and headers first, and the response's `content` is an `HTTP.Client.Body`, an async sequence of byte chunks that fails with `HTTP.Client.Error`. `HTTP.Client.Streaming.answered(by:)` is its in-process client, and `HTTP.Client.Streaming.network(timeout:clock:)` its network transport. `HTTP Client Foundation Integration` gives both clients over URLSession, `HTTP.Client.foundation(relativeTo:session:timeout:)` and `HTTP.Client.Streaming.foundation(relativeTo:session:timeout:)`, with the conversions `URLRequest(_:relativeTo:)` and `IETF.RFC.`9110`.Message.Response(_:content:)` they use. `HTTP Client Fetch` gives `HTTP.Client.fetch`, which sends through the browser's `fetch` from Embedded Swift on WebAssembly. `HTTP Client Public` gives `HTTP.Client.Public`, which reaches public addresses only: it resolves the host once through a `DNS.Resolver.Protocol` you pass in, checks every address against the RFC 6890 special-purpose ranges, and sends over a client that its `connect` function makes for the checked address, so the name is not resolved a second time. Its `get` also checks the final response's content type and cuts its body to a size.
+Use this package to send an RFC 9110 request and get its response without committing to how it travels.
 
-## Laws
+Class: composition.
 
-- `HTTP.Client(send:)` streams the whole response as one chunk. `HTTP.Client(streaming:)` sends by reading every chunk and joining them; an error of the body is the error of `send`. `HTTP.Client(send:streaming:)` takes both, and `.foundation` and `.network` are built so: their `stream` is the streaming client of the same transport. `client.streaming` is the `HTTP.Client.Streaming` behind `stream`.
-- A wrapper applies to `send` and to `stream` alike. `prepared(by:)` changes each request before it is sent; an error it throws is the error of the call, and the request is not sent. `origin(_:)` resolves an origin-form target (a path and a query) against the origin, which is a URI with a scheme and an authority and no path; a target of another form throws `.malformed`, so a wrapper applied before it never sends its header to another address. `bearer(_:)` sets `Authorization: Bearer` and the token, in place of an `Authorization` the request has; it throws when the client is built if the token cannot be a field value. `header(_:)` adds a field unless the request has a field of that name. The wrapper applied last sees the request first.
-- With the trait `Interface`, in the product `HTTP Client Interface`, `HTTP.Client` is an `HTTP.Transport` with the failure `HTTP.Client.Error` and the chunks `HTTP.Client.Body`. The trait turns on the traits `Interface`, `Either`, `Form` and `JSON` of http-router. An error the client throws becomes the `unreachable` failure of the operation, in http-router. A streamed operation reads the body chunk by chunk as the transport hands them over; `WHATWG.HTML.Event.Stream.Events` of whatwg-html reads such chunks as server-sent events.
-- With the trait `Throttle`, in the product `HTTP Client Throttle`, `limited(by:for:)` waits for the admission of a `Clock.Limiter` of clock before each `send` and each `stream`, under the key, and `limited(to:clock:)` does so under one key with a limiter of its own. The wait runs on the limiter's clock. A wait that is cancelled throws `.interrupted`; a request the limits can never admit throws `.unreachable`; neither is sent.
-- `retrying(limit:backoff:clock:)` sends a refused request again, at most `limit` times more. Refused is the status 429 for every method, and a server error (500 to 599) for an idempotent method or a request with an `Idempotency-Key` field. Before the retry number n it waits on `clock` for `backoff.delay(after: n)`, or for the seconds of the `Retry-After` field of the refusal; when those are more than the ceiling of the backoff it does not retry, and a `Retry-After` that is a date is read as absent. After the last retry, the refusal is the response. An error the client throws is not retried. A wait that is cancelled throws `.interrupted`. For `stream` it reads the status and the headers only; the body of a refusal it retries is not read.
-- `answered(by:)` returns exactly what its function returns and never throws.
-- `HTTP.Client.fetch` exists only on wasm32. It throws `.unreachable` when the page reports that `fetch` failed, and `.malformed` when the page's answer is not a response frame. The module imports two functions from the module `http_client_fetch`, which the page supplies, and exports one. `send(id, pointer, count)` reads the request frame at `pointer` and calls `fetch`; when `fetch` settles, the page calls the export `http_client_fetch_complete(id, count)` with the length of the response frame, or `-1` if `fetch` failed. `take(id, pointer, capacity)` writes the response frame for `id` at `pointer` and returns its length; the module calls it from inside `http_client_fetch_complete`. The continuation resumed there is scheduled on the main executor, so the page must run one, as html's DOM mount does.
-- `HTTP.Client.network(limit:timeout:clock:)` exists only with the trait `AsyncHTTPClient`, in the product `HTTP Client Network`, and only on Apple platforms, Linux and Android; on Windows and WASI the product is empty, because AsyncHTTPClient does not build there. It sends over one shared connection pool that follows no redirect, gives a connection 5 seconds and a read 10. It reads at most `limit + 1` bytes of the body and then stops, so a body of `limit + 1` bytes tells the caller that the answer was longer than `limit`. It throws `.malformed` when the request target has no reference (the authority form and `*`), and `.unreachable` when the exchange fails, a relative target included, or takes longer than `timeout` on `clock`. The connection's own limits run on wall time whatever the clock.
-- `HTTP.Client.network(at:limit:timeout:clock:)` has the same product and platforms, with the trait `AsyncHTTPClient` or `Socket`. It connects to the given IP address only and resolves no name: the host of the request still goes in its `Host` header and in TLS, as the server name and the name the certificate is verified for. Over AsyncHTTPClient it makes a client for each request on the shared event loop group, with that address in `dnsOverride`, and shuts it down after the request. Its `stream` reads the whole body first.
-- `HTTP.Client.Streaming.send` returns when the status and headers are there; the body is read after, from `content`, once. `HTTP.Client.Body` gives its chunks in the order the transport hands them over, each one whole, and ends with `nil` at the end of the body; a body that breaks before its end throws `HTTP.Client.Error` to the reader, after every chunk before the break. `HTTP.Client.Body(chunks:)` is a fixed list of chunks, and `HTTP.Client.Body(_:)` reads any `Sendable` async sequence of `[Byte]` that fails with `HTTP.Client.Error` or does not fail. A body's iterator runs on the reader's task, so cancelling that task cancels what the body waits on. `HTTP.Client.Streaming.answered(by:)` returns exactly what its function returns and never throws.
-- `HTTP.Client.Streaming.network(timeout:clock:)` has the same trait, product and platforms as `HTTP.Client.network`. It sends over its own shared connection pool, which follows no redirect, gives a connection 5 seconds and puts no limit of time on a read, because a streamed body may be silent between two chunks. `timeout` bounds the wait for the status and headers only, on `clock` and on wall time; the body has no limit of time or size. `send` throws `.malformed` when the request target has no reference, and `.unreachable` when no status and headers come in `timeout`. Reading the body throws `.interrupted` when the connection fails or closes before the body ends, and when the reading task is cancelled; cancelling the reading task closes the request's connection. With the trait `Socket`, a body that ends with the connection is whole over TLS only when the server sent `close_notify` (RFC 9112 section 9.8); without it the reader throws `.interrupted`.
-- `HTTP Client Foundation Integration` is empty except on Apple platforms. `URLRequest(_:relativeTo:)` resolves the request target against the base and leaves out `Host`, which URLSession writes; it throws `.malformed` when the target has no reference or gives no URL with a scheme. `Response(_:content:)` throws `.malformed` for a response that is not HTTP. Both clients follow no redirect. `timeout` is the URLRequest's timeout: the longest silence, before the status and headers and between two chunks. `HTTP.Client.Streaming.foundation` returns when URLSession hands over the status and headers, which for an answer with no `Content-Type` it holds back until it has enough of the body to guess one, and gives the body in the chunks URLSession delivers; `send` throws `.unreachable` when the request fails before the status and headers, and reading the body throws `.interrupted` when the request fails after, and when the reading task is cancelled, which cancels the URLSession task. `HTTP.Client.foundation` reads the whole body; it throws `.malformed` as the conversions do and `.unreachable` for any other failure.
-- `HTTP.Client.Public.send(_:)` checks the address of the request and sends it, in one step. A target that is not an absolute address throws `.malformed`, a scheme other than `http` or `https` throws `.scheme`, any user information throws `.userinfo`, and no host throws `.malformed`. An IP-literal host is checked as it is; a registered name must be an RFC 1035 domain (else `.malformed`) and goes to the resolver once, which must answer with at least one address (else `.unresolved`). A registered name under a special-use domain name of ietf-rfc-6761 that a resolver never answers with a public address throws `.reserved` with that name before it is resolved: `localhost.` (RFC 6761 section 6.3) and `invalid.` (section 6.4). If any address is not globally reachable under ietf-rfc-6890, so private, loopback, link-local and every other special-purpose block that is not, it throws `.restricted` with that address. Otherwise the request goes over the client that `connect` makes for the first address the resolver gave; the next one is not tried. The answer comes back as it is, with its status: no redirect is followed and the content type is not checked. A failing client throws `.client` with its error. `connect` is `{ .network(at: $0, limit:timeout:) }` on a server, and `{ _ in .answered(by: answer) }` in a test.
-- `HTTP.Client.Public.admit(_:)` asks, without the network, whether a server that must not call private networks may reach an address: it returns the host of a URI, or throws the refusal that says why, by the same checks as `send(_:)` before the resolver: `.scheme`, `.userinfo`, `.malformed` for no host, `.restricted` for an IP literal that is not globally reachable, and `.reserved` for a name under `localhost.` or `invalid.`. It also takes a `URI.Host` or an `IP.Address` alone. A name it admits may still resolve to a restricted address; `send(_:)` checks that after the resolver.
-- `HTTP.Client.Public.get(_:headers:)` sends `GET` for the address through `send(_:)` and follows `301`, `302`, `303`, `307` and `308` through `Location`, resolved against the current address, at most `redirects` times; one more throws `.redirects`, and a redirect with no `Location` that resolves throws `.malformed`. Each step is checked as `send(_:)` checks it. It sends the same `headers` each time, except that once a redirect leads to another scheme, host or port, it leaves out `Authorization`, `Cookie` and `Proxy-Authorization` from there on, also when a later redirect leads back. The final response must have a `Content-Type` whose type and subtype, ignoring case and parameters, are in `media`, else `.media`; its body is cut to `size` bytes. The fragment is not sent. The product is empty unless the trait `Public` is on, so a consumer that does not use it does not load its dependencies; the live resolver, `DNS.Resolver.System`, comes from domain-name-system behind its own `ISO_9945` trait.
-- `HTTP.Client.Frame.response(_:)` writes a response as a response frame, the inverse of reading one, for a response whose field values hold no line end. `HTTP.Client.Frame` is in `HTTP Client`, so a client on any platform can write and read frames.
-- A request frame is the method, a line feed, the request target, a line feed, one `name: value` line per field, an empty line, then the body's bytes. A response frame is the status code, a line feed, one `name: value` line per field, an empty line, then the body's bytes. A response frame with no empty line, or whose first line is not a number, is malformed.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/http-client", branch: "main")`
+- `.product(name: "HTTP Client", package: "http-client")`
+- `.product(name: "HTTP Client Fetch", package: "http-client")`
+- `.product(name: "HTTP Client Foundation Integration", package: "http-client")`
+- `.product(name: "HTTP Client Network", package: "http-client")`
+- `.product(name: "HTTP Client Public", package: "http-client")`
+- `.product(name: "HTTP Client Interface", package: "http-client")`
+- `.product(name: "HTTP Client Throttle", package: "http-client")`
+
+## Products
+
+- `HTTP Client` (library)
+- `HTTP Client Fetch` (library)
+- `HTTP Client Foundation Integration` (library)
+- `HTTP Client Network` (library)
+- `HTTP Client Public` (library)
+- `HTTP Client Interface` (library)
+- `HTTP Client Throttle` (library)
+
+## Traits
+
+- `Interface`
+- `Throttle`
+- `AsyncHTTPClient`
+- `Socket`
+- `Public`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### HTTP_Client
+
+- `HTTP.Client` (struct)
+- `HTTP.Client.Body` (struct)
+- `HTTP.Client.Body.AsyncIterator` (typealias)
+- `HTTP.Client.Body.Element` (typealias)
+- `HTTP.Client.Body.Failure` (typealias)
+- `HTTP.Client.Counter` (class)
+- `HTTP.Client.Error` (enum)
+- `HTTP.Client.Frame` (enum)
+- `HTTP.Client.Reader` (struct)
+- `HTTP.Client.Reader.Element` (typealias)
+- `HTTP.Client.Reader.Failure` (typealias)
+- `HTTP.Client.Streaming` (struct)
+
+### HTTP_Client_Fetch
+
+- `HTTP.Client.Fetch` (enum)
+
+### HTTP_Client_Interface
+
+- `HTTP.Client.Chunks` (typealias)
+- `HTTP.Client.Failure` (typealias)
+
+### HTTP_Client_Public
+
+- `HTTP.Client.Public` (struct)
+- `HTTP.Client.Public.Error` (enum)
+
+### HTTP_Client_Throttle
+
+- `HTTP.Client.Whole` (struct)
