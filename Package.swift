@@ -93,7 +93,6 @@ let package = Package(
             traits: [.defaults, .trait(name: "Coder", condition: .when(traits: ["Socket"]))]
         ),
         .package(url: "https://github.com/rule-codes/tls", branch: "main"),
-        .package(url: "https://github.com/rule-codes/stream", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.37.1"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.80.0"),
@@ -155,7 +154,6 @@ let package = Package(
                 .product(name: "Socket", package: "socket", condition: .when(platforms: network)),
                 .product(name: "Socket Event", package: "socket", condition: .when(platforms: network)),
                 .product(name: "Either", package: "either", condition: .when(platforms: network)),
-                .product(name: "Stream", package: "stream", condition: .when(platforms: network)),
                 .product(
                     name: "Socket IP Address",
                     package: "socket",
@@ -223,8 +221,6 @@ let package = Package(
                 .target(name: "HTTP Client"),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Interface"])),
                 .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["Interface"])),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Interface"])),
-                .product(name: "Byte", package: "byte", condition: .when(traits: ["Interface"])),
             ]
         ),
         .target(
@@ -315,7 +311,6 @@ let package = Package(
                 .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 6761", package: "ietf-rfc-6761"),
-                .product(name: "IETF RFC 6890", package: "ietf-rfc-6890"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "Domain Name System", package: "domain-name-system"),
             ]
