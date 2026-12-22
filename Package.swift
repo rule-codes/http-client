@@ -20,10 +20,12 @@ let package = Package(
         .library(name: "HTTP Client Network", targets: ["HTTP Client Network"]),
         .library(name: "HTTP Client Public", targets: ["HTTP Client Public"]),
         .library(name: "HTTP Client Interface", targets: ["HTTP Client Interface"]),
+        .library(name: "HTTP Client Sitemap", targets: ["HTTP Client Sitemap"]),
         .library(name: "HTTP Client Throttle", targets: ["HTTP Client Throttle"]),
     ],
     traits: [
         .trait(name: "Interface", description: "HTTP Client Interface: a client is a transport of http-router, so an interface is built over it"),
+        .trait(name: "Sitemap", description: "HTTP Client Sitemap: every address of a site's sitemaps, read over a client"),
         .trait(name: "Throttle", description: "HTTP Client Throttle: a client that keeps under a throttle and a client that retries a refused request, over throttle"),
         .trait(name: "AsyncHTTPClient", description: "A network transport for macOS and Linux, over AsyncHTTPClient"),
         .trait(name: "Socket", description: "A network transport for macOS and Linux, over socket, RFC 9112 and tls"),
@@ -42,6 +44,8 @@ let package = Package(
                 .trait(name: "JSON", condition: .when(traits: ["Interface"])),
             ]
         ),
+        .package(url: "https://github.com/rule-codes/sitemap", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-9309", branch: "main"),
         .package(url: "https://github.com/rule-codes/throttle", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/clock",
@@ -224,6 +228,18 @@ let package = Package(
             ]
         ),
         .target(
+            name: "HTTP Client Sitemap",
+            dependencies: [
+                .target(name: "HTTP Client"),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Sitemap"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Sitemap"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Sitemap"])),
+                .product(name: "IETF RFC 9309", package: "ietf-rfc-9309", condition: .when(traits: ["Sitemap"])),
+                .product(name: "Sitemap", package: "sitemap", condition: .when(traits: ["Sitemap"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Sitemap"])),
+            ]
+        ),
+        .target(
             name: "HTTP Client Throttle",
             dependencies: [
                 .target(name: "HTTP Client"),
@@ -261,6 +277,18 @@ let package = Package(
                 .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Interface"])),
                 .product(name: "Parser", package: "parser", condition: .when(traits: ["Interface"])),
                 .product(name: "Serializer", package: "serializer", condition: .when(traits: ["Interface"])),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Client Sitemap Tests",
+            dependencies: [
+                .target(name: "HTTP Client"),
+                .target(name: "HTTP Client Sitemap"),
+                .product(name: "HTTP", package: "http"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Sitemap", package: "sitemap", condition: .when(traits: ["Sitemap"])),
             ]
         ),
         .testTarget(

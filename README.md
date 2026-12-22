@@ -15,6 +15,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "HTTP Client Network", package: "http-client")`
 - `.product(name: "HTTP Client Public", package: "http-client")`
 - `.product(name: "HTTP Client Interface", package: "http-client")`
+- `.product(name: "HTTP Client Sitemap", package: "http-client")`
 - `.product(name: "HTTP Client Throttle", package: "http-client")`
 
 ## Products
@@ -25,11 +26,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP Client Network` (library)
 - `HTTP Client Public` (library)
 - `HTTP Client Interface` (library)
+- `HTTP Client Sitemap` (library)
 - `HTTP Client Throttle` (library)
 
 ## Traits
 
 - `Interface`
+- `Sitemap`
 - `Throttle`
 - `AsyncHTTPClient`
 - `Socket`
@@ -73,6 +76,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `HTTP.Client.Public` (struct)
 - `HTTP.Client.Public.Error` (enum)
+
+### HTTP_Client_Sitemap
+
+- `Sitemap.Fetch` (struct)
+- `Sitemap.Fetch.Error` (enum)
+- `Sitemap.Fetch.Error.Reason` (enum)
 
 ### HTTP_Client_Throttle
 
