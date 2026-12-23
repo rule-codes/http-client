@@ -1,7 +1,6 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
-// AsyncHTTPClient builds on these platforms only; swift-nio-extras does not compile on Windows.
 let network: [Platform] = [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux, .android]
 
 let package = Package(
@@ -27,7 +26,6 @@ let package = Package(
         .trait(name: "Interface", description: "HTTP Client Interface: a client is a transport of http-router, so an interface is built over it"),
         .trait(name: "Sitemap", description: "HTTP Client Sitemap: every address of a site's sitemaps, read over a client"),
         .trait(name: "Throttle", description: "HTTP Client Throttle: a client that keeps under a throttle and a client that retries a refused request, over throttle"),
-        .trait(name: "AsyncHTTPClient", description: "A network transport for macOS and Linux, over AsyncHTTPClient"),
         .trait(name: "Socket", description: "A network transport for macOS and Linux, over socket, RFC 9112 and tls"),
         .trait(name: "Public", description: "A client that fetches public pages only, over a DNS resolver and the RFC 6890 ranges"),
     ],
@@ -99,8 +97,6 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/tls", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
-        .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.37.1"),
-        .package(url: "https://github.com/apple/swift-nio.git", from: "2.80.0"),
     ],
     targets: [
         .target(
@@ -137,70 +133,55 @@ let package = Package(
             name: "HTTP Client Network",
             dependencies: [
                 .target(name: "HTTP Client"),
-                .product(name: "IETF RFC 768", package: "ietf-rfc-768", condition: .when(platforms: network)),
-                .product(name: "HTTP", package: "http"),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "Cardinal", package: "cardinal"),
-                .product(
-                    name: "AsyncHTTPClient",
-                    package: "async-http-client",
-                    condition: .when(platforms: network)
-                ),
-                .product(
-                    name: "NIOCore",
-                    package: "swift-nio",
-                    condition: .when(platforms: network)
-                ),
-                .product(
-                    name: "NIOHTTP1",
-                    package: "swift-nio",
-                    condition: .when(platforms: network)
-                ),
-                .product(name: "Socket", package: "socket", condition: .when(platforms: network)),
-                .product(name: "Socket Event", package: "socket", condition: .when(platforms: network)),
-                .product(name: "Either", package: "either", condition: .when(platforms: network)),
+                .product(name: "IETF RFC 768", package: "ietf-rfc-768", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Socket"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Socket"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Socket"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Socket"])),
+                .product(name: "Socket", package: "socket", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "Socket Event", package: "socket", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "Either", package: "either", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(
                     name: "Socket IP Address",
                     package: "socket",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
-                .product(name: "TLS", package: "tls", condition: .when(platforms: network)),
-                .product(name: "TLS Security", package: "tls", condition: .when(platforms: [.macOS])),
+                .product(name: "TLS", package: "tls", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "TLS Security", package: "tls", condition: .when(platforms: [.macOS], traits: ["Socket"])),
                 .product(
                     name: "IETF RFC 9112",
                     package: "ietf-rfc-9112",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(
                     name: "IETF RFC 3986",
                     package: "ietf-rfc-3986",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(
                     name: "IETF RFC 1035",
                     package: "ietf-rfc-1035",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(
                     name: "IP Address",
                     package: "ip-address",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(
                     name: "Domain Name System",
                     package: "domain-name-system",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(
                     name: "Domain Name System ISO 9945",
                     package: "domain-name-system",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(
                     name: "Domain Name System IETF RFC 3986",
                     package: "domain-name-system",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
             ]
         ),

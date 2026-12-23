@@ -1,4 +1,4 @@
-#if (AsyncHTTPClient || Socket) && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
+#if Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Byte
     import Cardinal
     import HTTP
@@ -347,7 +347,7 @@
     }
 #endif
 
-#if (AsyncHTTPClient || Socket) && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
+#if Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     extension Socket.Reader {
         mutating func octets() async -> [UInt8] {
             let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: 64 * 1024)

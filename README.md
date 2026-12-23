@@ -12,11 +12,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "HTTP Client", package: "http-client")`
 - `.product(name: "HTTP Client Fetch", package: "http-client")`
 - `.product(name: "HTTP Client Foundation Integration", package: "http-client")`
-- `.product(name: "HTTP Client Network", package: "http-client")`
-- `.product(name: "HTTP Client Public", package: "http-client")`
-- `.product(name: "HTTP Client Interface", package: "http-client")`
-- `.product(name: "HTTP Client Sitemap", package: "http-client")`
-- `.product(name: "HTTP Client Throttle", package: "http-client")`
+- `.product(name: "HTTP Client Network", package: "http-client")`, which needs `traits: ["Socket"]` on the `.package` line
+- `.product(name: "HTTP Client Public", package: "http-client")`, which needs `traits: ["Public"]` on the `.package` line
+- `.product(name: "HTTP Client Interface", package: "http-client")`, which needs `traits: ["Interface"]` on the `.package` line
+- `.product(name: "HTTP Client Sitemap", package: "http-client")`, which needs `traits: ["Sitemap"]` on the `.package` line
+- `.product(name: "HTTP Client Throttle", package: "http-client")`, which needs `traits: ["Throttle"]` on the `.package` line
 
 ## Products
 
@@ -34,7 +34,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Interface`
 - `Sitemap`
 - `Throttle`
-- `AsyncHTTPClient`
 - `Socket`
 - `Public`
 

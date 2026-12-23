@@ -1,4 +1,4 @@
-#if Socket && !AsyncHTTPClient && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
+#if Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Domain_Name_System
     import Domain_Name_System_IETF_RFC_3986
     import Domain_Name_System_ISO_9945
