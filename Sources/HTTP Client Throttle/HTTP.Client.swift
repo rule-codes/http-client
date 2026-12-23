@@ -7,7 +7,7 @@
     public import Throttle
 
     extension HTTP.Client {
-        public func limited<Key: Hashable & Sendable, Timer: Clock.Nonsending>(
+        public func limited<Key: Hashable & Sendable, Timer: Clock.`Protocol`>(
             by limiter: Clock.Limiter<Key, Timer>,
             for key: Key
         ) -> Self where Timer.Duration == Swift.Duration {
@@ -34,7 +34,7 @@
             )
         }
 
-        public func limited<Timer: Clock.Nonsending>(
+        public func limited<Timer: Clock.`Protocol`>(
             to limits: [Throttle],
             clock: Timer
         ) -> Self where Timer.Duration == Swift.Duration {
@@ -43,7 +43,7 @@
     }
 
     extension HTTP.Client {
-        public func retrying<Timer: Clock.Nonsending>(
+        public func retrying<Timer: Clock.`Protocol`>(
             limit: Cardinal,
             backoff: Throttle.Backoff,
             clock: Timer
