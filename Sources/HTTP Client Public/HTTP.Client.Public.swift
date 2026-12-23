@@ -63,33 +63,20 @@
             _ address: IETF.RFC.`3986`.URI,
             headers: IETF.RFC.`9110`.Message.Headers = []
         ) async throws(Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
-            var address = address
-            var headers = headers
-            let origin = Origin(address)
-            var followed: Cardinal = 0
-            while true {
-                if Origin(address) != origin {
-                    for name in Self.credentials { headers.remove(name) }
+            let redirect = HTTP.Client.Redirect(limit: redirects, crossOrigin: true, insecure: true)
+            let answer = try await redirect.follow(
+                IETF.RFC.`9110`.Message.Request<[Byte]>(method: .get, target: .resource(address), headers: headers),
+                sending: { request throws(Error) in try await send(request) },
+                refusing: { refusal in
+                    switch refusal {
+                    case .relative, .location: .malformed
+                    case .insecure, .origin, .circle, .limit: .redirects
+                    case .client(let error): .client(error)
+                    }
                 }
-                let response = try await send(
-                    IETF.RFC.`9110`.Message.Request<[Byte]>(
-                        method: .get,
-                        target: .resource(address.settingFragment(nil)),
-                        headers: headers
-                    )
-                )
-                guard Self.redirections.contains(response.status) else {
-                    return try accepted(response)
-                }
-                guard let location = response.headers[.location].first else { throw .malformed }
-                guard followed < redirects else { throw .redirects }
-                followed += 1
-                do throws(IETF.RFC.`3986`.Error) {
-                    address = try address.resolve(location.description)
-                } catch {
-                    throw .malformed
-                }
-            }
+            )
+            guard !HTTP.Client.Redirect.statuses.contains(answer.response.status) else { throw .malformed }
+            return try accepted(answer.response)
         }
     }
 
@@ -127,17 +114,6 @@
     }
 
     extension HTTP.Client.Public {
-
-        static let credentials: [IETF.RFC.`9110`.Field.Name] = [
-            .authorization,
-            .init(unchecked: "Cookie"),
-            .init(unchecked: "Proxy-Authorization"),
-        ]
-
-        static let redirections: Set<IETF.RFC.`9110`.Status> = [
-            .movedPermanently, .found, .seeOther, .temporaryRedirect, .permanentRedirect,
-        ]
-
         func destination(of address: IETF.RFC.`3986`.URI) async throws(Error) -> IP.Address {
             let host = try Self.admit(address)
             let candidates = try await addresses(of: host)
