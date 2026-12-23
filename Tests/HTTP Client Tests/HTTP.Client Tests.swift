@@ -46,6 +46,17 @@ extension HTTP.Client.Frame.Request {
             #expect(frame.hasPrefix("POST\n/law\n"))
             #expect(frame.hasSuffix(": text/plain\n\nx=1"))
         }
+
+        @Test func `a request frame carries the octets of a field value that is not UTF-8`() throws {
+            let value = try IETF.RFC.`9110`.Field.Value([0xE9, 0xFF].map { Byte(bitPattern: $0) })
+            let request = IETF.RFC.`9110`.Message.Request<[Byte]>(
+                method: .get,
+                target: IETF.RFC.`9110`.Target(unchecked: "/a"),
+                headers: IETF.RFC.`9110`.Message.Headers([IETF.RFC.`9110`.Field(name: try .init("X-Octets"), value: value)])
+            )
+
+            #expect(HTTP.Client.Frame.request(request).contains([0x3A, 0x20, 0xE9, 0xFF, 0x0A]))
+        }
     }
 }
 
@@ -74,6 +85,18 @@ extension HTTP.Client.Frame.Response {
             #expect(read.status.code == 404)
             #expect(read.headers.map(\.value.description) == ["12"])
             #expect(read.content == response.content)
+        }
+
+        @Test func `a field value that is not UTF-8 keeps its octets through a response frame`() throws {
+            let value = try IETF.RFC.`9110`.Field.Value([0x61, 0xE9, 0xFF].map { Byte(bitPattern: $0) })
+            let response = IETF.RFC.`9110`.Message.Response<[Byte]>(
+                status: 200,
+                headers: IETF.RFC.`9110`.Message.Headers([IETF.RFC.`9110`.Field(name: try .init("X-Octets"), value: value)])
+            )
+            let frame = HTTP.Client.Frame.response(response)
+
+            #expect(frame.contains([0x3A, 0x20, 0x61, 0xE9, 0xFF, 0x0A]))
+            #expect(try HTTP.Client.Frame.response(frame).headers.map(\.value) == [value])
         }
 
         @Test func `a response frame with no body has no content`() throws {

@@ -94,7 +94,7 @@ extension HTTP.Client.Wrappers {
             let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))
             let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Basic abc"))
             try await Wrappers.both(client, Wrappers.get("/a", headers: [theirs]))
-            #expect(seen.all.map { $0.headers[.authorization].map(\.rawValue) } == [["Bearer t0ken"], ["Bearer t0ken"]])
+            #expect(seen.all.map { $0.headers[.authorization].map(\.text) } == [["Bearer t0ken"], ["Bearer t0ken"]])
         }
 
         @Test(.timeLimit(.minutes(1))) func `a client with Basic credentials sets Authorization, in place of one the request has`() async throws {
@@ -102,7 +102,7 @@ extension HTTP.Client.Wrappers {
             let client = try seen.client.basic(IETF.RFC.`7617`.Basic(userID: "api", password: "key-secret"))
             let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Bearer abc"))
             try await Wrappers.both(client, Wrappers.get("/a", headers: [theirs]))
-            #expect(seen.all.map { $0.headers[.authorization].map(\.rawValue) } == [["Basic YXBpOmtleS1zZWNyZXQ="], ["Basic YXBpOmtleS1zZWNyZXQ="]])
+            #expect(seen.all.map { $0.headers[.authorization].map(\.text) } == [["Basic YXBpOmtleS1zZWNyZXQ="], ["Basic YXBpOmtleS1zZWNyZXQ="]])
         }
 
         @Test func `a bearer token that cannot be a field value is refused when the token is built`() {
@@ -116,7 +116,7 @@ extension HTTP.Client.Wrappers {
             try await Wrappers.both(client, Wrappers.get("/a"))
             let own = IETF.RFC.`9110`.Field(name: name, value: .init(unchecked: "mine"))
             try await Wrappers.both(client, Wrappers.get("/a", headers: [own]))
-            #expect(seen.all.map { $0.headers[name].map(\.rawValue) } == [["2026-12"], ["2026-12"], ["mine"], ["mine"]])
+            #expect(seen.all.map { $0.headers[name].map(\.text) } == [["2026-12"], ["2026-12"], ["mine"], ["mine"]])
         }
     }
 }
