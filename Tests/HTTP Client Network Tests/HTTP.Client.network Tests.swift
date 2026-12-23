@@ -194,6 +194,22 @@
                 )
             }
 
+            @Test func `a server that never answers leaves the whole answer unreachable once the deadline passes`()
+                async throws
+            {
+                try await Local.stall(timeout: .seconds(10)) { request, clock throws(HTTP.Client.Error) in
+                    _ = try await HTTP.Client.network(limit: 1024, timeout: .seconds(10), clock: clock).send(request)
+                }
+            }
+
+            @Test func `a server that never answers leaves a streamed answer unreachable once the deadline passes`()
+                async throws
+            {
+                try await Local.stall(timeout: .seconds(10)) { request, clock throws(HTTP.Client.Error) in
+                    _ = try await HTTP.Client.Streaming.network(timeout: .seconds(10), clock: clock).send(request)
+                }
+            }
+
             enum Local {
                 static let large = 64 * 1024
 
@@ -239,6 +255,53 @@
                     let port = try port(of: listener)
                     await listener.close()
                     return port
+                }
+
+                struct Deadline: Swift.Clock {
+                    let asked: AsyncStream<Duration>.Continuation
+                    let due: AsyncStream<Void>
+                    let now = ContinuousClock.now
+                    let minimumResolution = Duration.zero
+
+                    func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+                        asked.yield(now.duration(to: deadline))
+                        for await _ in due { return }
+                        throw CancellationError()
+                    }
+                }
+
+                static func stall(
+                    timeout: Duration,
+                    send: @escaping @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>, Deadline) async throws(HTTP.Client.Error) -> Void
+                ) async throws {
+                    let (records, record) = AsyncStream<[UInt8]>.makeStream()
+                    let (closed, close) = AsyncStream<Void>.makeStream()
+                    let (asked, ask) = AsyncStream<Duration>.makeStream()
+                    let (due, expire) = AsyncStream<Void>.makeStream()
+                    let clock = Deadline(asked: ask, due: due)
+                    try await serve(
+                        { port in
+                            let request = get(port: port, path: "/silent")
+                            let sending = Task { () async -> HTTP.Client.Error? in
+                                do throws(HTTP.Client.Error) {
+                                    try await send(request, clock)
+                                    return nil
+                                } catch {
+                                    return error
+                                }
+                            }
+                            defer { sending.cancel() }
+                            var waits = asked.makeAsyncIterator()
+                            #expect(try #require(await waits.next()) == timeout)
+                            var requests = records.makeAsyncIterator()
+                            _ = try #require(await requests.next())
+                            expire.yield()
+                            #expect(await sending.value == .unreachable)
+                            for await _ in closed { break }
+                        },
+                        closed: { close.yield() },
+                        received: { record.yield($0) }
+                    )
                 }
 
                 static func serve(
@@ -322,6 +385,9 @@
                     case "/endless":
                         await connection.writer.send(chunked([]))
                         await connection.writer.send(chunk(Array("first".utf8)))
+
+                    case "/silent":
+                        break
 
                     case "/broken":
                         await connection.writer.send(Array("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n0123456789".utf8))
