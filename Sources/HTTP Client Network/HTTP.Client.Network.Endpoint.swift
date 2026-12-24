@@ -31,6 +31,8 @@
                 let scheme = address.scheme,
                 scheme.isHTTP,
                 let host = address.host,
+                host != .registeredName(""),
+                address.unheldPort == nil,
                 let base = address.base
             else { throw .malformed }
             self.host = host

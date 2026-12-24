@@ -341,4 +341,12 @@
             }
         }
     }
+
+    extension HTTP.Client.Public.Unit {
+        @Test(arguments: ["http:///x", "http://example.com:65536/"])
+        func `an empty host and a port that Port cannot hold are not admitted`(text: String) throws {
+            let address = try Self.uri(text)
+            #expect(throws: HTTP.Client.Public.Error.self) { try HTTP.Client.Public.admit(address) }
+        }
+    }
 #endif

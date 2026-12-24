@@ -87,7 +87,7 @@
         ) throws(Error) -> IETF.RFC.`3986`.URI.Host {
             guard address.isHTTP else { throw .scheme }
             guard address.userinfo == nil else { throw .userinfo }
-            guard let host = address.host else { throw .malformed }
+            guard let host = address.host, address.unheldPort == nil else { throw .malformed }
             try admit(host)
             return host
         }
@@ -98,6 +98,7 @@
             case .ipv6(let scoped): try admit(.v6(scoped.address))
 
             case .registeredName(let name):
+                guard !name.isEmpty else { throw .malformed }
                 guard let reserved = IETF.RFC.`6761`.name(containing: name) else { return }
                 guard reserved.resolution == .ordinary else { throw .reserved(reserved) }
             }

@@ -165,6 +165,14 @@
                 }
             }
 
+            @Test(arguments: ["http:///x", "http://127.0.0.1:65536/"])
+            func `a URI with an empty host or an unheld port is refused`(address: Swift.String) async {
+                await #expect(throws: HTTP.Client.Error.malformed) {
+                    _ = try await HTTP.Client.Streaming.network(timeout: .seconds(10))
+                        .send(.init(method: .get, target: IETF.RFC.`9110`.Target(unchecked: address)))
+                }
+            }
+
             @Test func `a streaming request to a port nobody listens on is unreachable`() async throws {
                 let port = try await Local.unused()
                 await #expect(throws: HTTP.Client.Error.unreachable) {

@@ -70,7 +70,9 @@ extension HTTP.Client.Redirect {
     }
 
     static func origin(of address: IETF.RFC.`3986`.URI) -> IETF.RFC.`6454`.Origin.Triple? {
-        guard let scheme = address.scheme, let host = address.host else { return nil }
+        guard let scheme = address.scheme, let host = address.host, host != .registeredName(""), address.unheldPort == nil else {
+            return nil
+        }
         return IETF.RFC.`6454`.Origin.Triple(scheme: scheme, host: host, port: address.port)
     }
 
