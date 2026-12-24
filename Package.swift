@@ -344,12 +344,12 @@ let package = Package(
                 .product(
                     name: "Socket",
                     package: "socket",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(
                     name: "Socket Event",
                     package: "socket",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(
                     name: "IP Address",
