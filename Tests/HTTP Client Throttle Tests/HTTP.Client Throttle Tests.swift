@@ -46,8 +46,10 @@
 
         static let down = Response(status: 503)
 
-        static func busy(retryAfter value: String) -> Response {
-            Response(status: 429, headers: [IETF.RFC.`9110`.Field(name: .retryAfter, value: .init(unchecked: value))])
+        static func busy(retryAfter value: String, date: String? = nil) -> Response {
+            var headers: IETF.RFC.`9110`.Message.Headers = [IETF.RFC.`9110`.Field(name: .retryAfter, value: .init(unchecked: value))]
+            if let date { headers.append(IETF.RFC.`9110`.Field(name: .date, value: .init(unchecked: date))) }
+            return Response(status: 429, headers: headers)
         }
 
         static func request(_ method: IETF.RFC.`9110`.Method, headers: IETF.RFC.`9110`.Message.Headers = []) -> Request {
@@ -138,13 +140,25 @@
                 #expect(server.count == 1)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `Retry-After as a date is read as absent`() async throws {
+            @Test(.timeLimit(.minutes(1))) func `Retry-After as a date in a refusal with no Date field is read as absent`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.busy(retryAfter: "Thu, 10 Dec 2026 21:00:00 GMT"), Paced.ok])
                 let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: clock)
                 let task = Task.immediate { @MainActor in try await client.send(Paced.request(.get)) }
                 await clock.advance(by: .seconds(1))
                 #expect(try await task.value.status == .ok)
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `Retry-After as a date is waited for, from the Date field of the refusal`() async throws {
+                let clock = Clock.Test()
+                let server = Paced.Server([Paced.busy(retryAfter: "Thu, 10 Dec 2026 21:00:05 GMT", date: "Thu, 10 Dec 2026 21:00:00 GMT"), Paced.ok])
+                let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: clock)
+                let task = Task.immediate { @MainActor in try await client.send(Paced.request(.get)) }
+                await clock.advance(by: .milliseconds(4999))
+                #expect(server.count == 1)
+                await clock.advance(by: .milliseconds(1))
+                #expect(try await task.value.status == .ok)
+                #expect(server.count == 2)
             }
 
             @Test(.timeLimit(.minutes(1))) func `a server error is retried for an idempotent method and for a request with an idempotency key, and for no other`() async throws {

@@ -25,12 +25,6 @@
             return request.method.isIdempotent || !request.headers[Self.key].isEmpty
         }
 
-        func asked(_ headers: IETF.RFC.`9110`.Message.Headers) -> Swift.Duration? {
-            guard let value = headers[.retryAfter].first else { return nil }
-            guard let seconds = Int64(value.text), seconds >= 0 else { return nil }
-            return .seconds(seconds)
-        }
-
         func response<Content>(
             to request: IETF.RFC.`9110`.Message.Request<[Byte]>,
             from send: @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<Content>
@@ -42,7 +36,7 @@
                     do throws(HTTP.Client.Error) {
                         let response = try outcome()
                         guard repeats(request, refusedWith: response.status) else { return .done }
-                        guard let delay = asked(response.headers) else { return .again }
+                        guard let delay = IETF.RFC.`9110`.Retry.wait(in: response.headers) else { return .again }
                         return .after(delay)
                     } catch {
                         return .done
