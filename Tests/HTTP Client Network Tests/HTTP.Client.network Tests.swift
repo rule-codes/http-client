@@ -5,6 +5,7 @@
     import HTTP_Client
     import HTTP_Client_Network
     import IP_Address
+    import IETF_RFC_3986
     import IETF_RFC_9110
     import Socket
     import Socket_Event
@@ -16,6 +17,14 @@
 
     extension HTTP.Client.Network {
         @Suite(.timeLimit(.minutes(1))) struct Integration {
+            @Test func `an address of an unknown version is an unsupported mechanism`() async throws {
+                let address = try IETF.RFC.`3986`.URI("http://[v1.fe80::a+en1]/")
+                await #expect(throws: HTTP.Client.Error.unsupportedAddressMechanism(versionFlag: "1")) {
+                    try await HTTP.Client.network(limit: 1024, timeout: .seconds(10))
+                        .send(IETF.RFC.`9110`.Message.Request(method: .get, target: .resource(address)))
+                }
+            }
+
             @Test func `a redirect is not followed: the 3xx answer comes back as it is`() async throws {
                 try await Local.serve { port in
                     let response = try await HTTP.Client.network(limit: 1024, timeout: .seconds(10))

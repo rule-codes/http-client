@@ -243,6 +243,12 @@
             }
         }
 
+        @Test func `an address of an unknown version is an unsupported mechanism`() async {
+            await #expect(throws: HTTP.Client.Public.Error.unsupportedAddressMechanism(versionFlag: "1")) {
+                try await Self.client().get(Self.uri("http://[v1.fe80::a+en1]/"))
+            }
+        }
+
         @Test func `a scheme other than http or https is refused`() async {
             await #expect(throws: HTTP.Client.Public.Error.scheme) {
                 try await Self.client().get(Self.uri("ftp://example.com/"))

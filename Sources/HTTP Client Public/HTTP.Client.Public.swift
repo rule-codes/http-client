@@ -33,11 +33,15 @@
                 self.size = size
                 self.media = media
                 self.resolve = { host throws(Error) in
-                    do throws(Either<IETF.RFC.`1035`.Domain.Error, Resolver.Failure>) {
+                    do throws(Either<DNS.Resolver.Host.Error, Resolver.Failure>) {
                         return try await resolver.addresses(of: host)
                     } catch {
                         switch error {
-                        case .left: throw .malformed
+                        case .left(.domain): throw .malformed
+
+                        case .left(.unsupportedAddressMechanism(let versionFlag)):
+                            throw .unsupportedAddressMechanism(versionFlag: versionFlag)
+
                         case .right: throw .unresolved
                         }
                     }
@@ -95,7 +99,10 @@
         public static func admit(_ host: IETF.RFC.`3986`.URI.Host) throws(Error) {
             switch host {
             case .ipv4(let address): try admit(.v4(address))
-            case .ipv6(let scoped): try admit(.v6(scoped.address))
+            case .ipv6(let address): try admit(.v6(address))
+
+            case .ipvFuture(let literal):
+                throw .unsupportedAddressMechanism(versionFlag: literal.versionFlag)
 
             case .registeredName(let name):
                 guard !name.isEmpty else { throw .malformed }

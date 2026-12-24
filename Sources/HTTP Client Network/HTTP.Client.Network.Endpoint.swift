@@ -44,10 +44,15 @@
 
         func addresses() async throws(HTTP.Client.Error) -> [IP.Address] {
             if let pinned { return [pinned] }
-            do throws(Either<IETF.RFC.`1035`.Domain.Error, DNS.Resolver.System.Failure>) {
+            do throws(Either<DNS.Resolver.Host.Error, DNS.Resolver.System.Failure>) {
                 return try await DNS.Resolver.System().addresses(of: host)
             } catch {
-                throw .unreachable
+                switch error {
+                case .left(.unsupportedAddressMechanism(let versionFlag)):
+                    throw .unsupportedAddressMechanism(versionFlag: versionFlag)
+
+                case .left(.domain), .right: throw .unreachable
+                }
             }
         }
 
@@ -57,7 +62,10 @@
                 return .ipv4(address)
 
             case .ipv6(let address):
-                return .ipv6(address.address)
+                return .ipv6(address)
+
+            case .ipvFuture(let literal):
+                throw .unsupportedAddressMechanism(versionFlag: literal.versionFlag)
 
             case .registeredName(let name):
                 do throws(IETF.RFC.`1123`.Domain.Error) {

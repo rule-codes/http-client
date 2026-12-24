@@ -11,6 +11,7 @@
             case scheme
             case userinfo
             case unresolved
+            case unsupportedAddressMechanism(versionFlag: Swift.String)
             case restricted(IP.Address)
             case reserved(IETF.RFC.`6761`.Name)
             case redirects
