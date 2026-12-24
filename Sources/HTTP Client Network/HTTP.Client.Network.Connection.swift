@@ -14,11 +14,7 @@
 
     extension HTTP.Client.Network {
         actor Connection {
-            private var stream: Stream.Duplex<Reader, Writer>?
-
-            private var buffered: [Byte] = []
-
-            private var framing: Framing = .done
+            private var halves: Halves?
 
             private var closed = false
 
@@ -32,8 +28,6 @@
         typealias Writer = Either<Socket.Writer, TLS.Writer<Socket.Writer>>
 
         typealias Failure = Either<Socket.Failure, TLS.Failure<Socket.Failure>>
-
-        static let chunk = 16 * 1024
 
         static func open(
             _ endpoint: HTTP.Client.Network.Endpoint,
@@ -55,37 +49,37 @@
         }
 
         func next() async throws(HTTP.Client.Error) -> [Byte]? {
+            guard !closed else { return nil }
+            guard var halves = halves.take() else { throw .interrupted }
+            var bytes: [Byte]?
+            var failed = false
             do throws(HTTP.Client.Error) {
-                guard let bytes = try await advance() else {
-                    await close()
-                    return nil
-                }
-                return bytes
+                bytes = try await halves.answer.next()
             } catch {
+                failed = true
+            }
+            if let orphan = restore(halves) {
+                await orphan.shut()
+                throw .interrupted
+            }
+            guard !failed else {
                 await close()
                 throw .interrupted
             }
+            if bytes == nil { await close() }
+            return bytes
         }
 
         func close() async {
             closed = true
-            framing = .done
-            buffered = []
-            guard let connection = stream.take() else { return }
-            await Self.shut(connection)
+            guard let halves = halves.take() else { return }
+            await halves.shut()
         }
 
-        private func restore(
-            _ connection: consuming Stream.Duplex<Reader, Writer>
-        ) -> Stream.Duplex<Reader, Writer>? {
-            guard !closed, stream == nil else { return connection }
-            stream = consume connection
+        private func restore(_ taken: consuming Halves) -> Halves? {
+            guard !closed, halves == nil else { return taken }
+            halves = consume taken
             return nil
-        }
-
-        private static func shut(_ connection: consuming Stream.Duplex<Reader, Writer>) async {
-            do throws(Failure) { try await connection.writer.finish() } catch {}
-            await connection.reader.close()
         }
     }
 
@@ -95,23 +89,20 @@
             sending request: [Byte],
             answering method: IETF.RFC.`9110`.Method
         ) async throws(HTTP.Client.Error) -> (IETF.RFC.`9110`.Status, IETF.RFC.`9110`.Message.Headers) {
-            try await connect(endpoint)
+            try await connect(endpoint, answering: method)
             do throws(HTTP.Client.Error) {
                 try await transmit(request)
             } catch {
                 throw .unreachable
             }
-            let head = try await head(answering: method)
-            switch head.length {
-            case .none: framing = .done
-            case .length(let count): framing = .length(Int(clamping: count))
-            case .chunked: framing = .chunked(HTTP.Client.Network.Chunked())
-            case .untilClose, .tunnel: framing = .untilClose
-            }
+            let head = try await head()
             return (head.line.status, head.headers)
         }
 
-        private func connect(_ endpoint: HTTP.Client.Network.Endpoint) async throws(HTTP.Client.Error) {
+        private func connect(
+            _ endpoint: HTTP.Client.Network.Endpoint,
+            answering method: IETF.RFC.`9110`.Method
+        ) async throws(HTTP.Client.Error) {
             let addresses = try await endpoint.addresses().map { Socket.Address($0, port: IETF.RFC.`768`.Port(endpoint.port.value)) }
             let io: IO<Socket.Capabilities>
             do throws(Socket.Failure) { io = .events(on: try .shared()) } catch { throw .unreachable }
@@ -122,7 +113,10 @@
                 throw .unreachable
             }
             guard endpoint.secure else {
-                stream = Stream.Duplex(reader: .left(socket.reader), writer: .left(socket.writer))
+                halves = Halves(
+                    answer: HTTP.Client.Network.Answer(.left(socket.reader), answering: method),
+                    writer: .left(socket.writer)
+                )
                 return
             }
             let reference = try endpoint.reference()
@@ -134,118 +128,38 @@
                 throw .unreachable
             }
             let secure = connection.stream
-            stream = Stream.Duplex(reader: .right(secure.reader), writer: .right(secure.writer))
+            halves = Halves(
+                answer: HTTP.Client.Network.Answer(.right(secure.reader), answering: method),
+                writer: .right(secure.writer)
+            )
         }
 
-        private func head(
-            answering method: IETF.RFC.`9110`.Method
-        ) async throws(HTTP.Client.Error) -> IETF.RFC.`9112`.Response.Head {
-            var coder = IETF.RFC.`9112`.Message.Coder()
-            while true {
-                let parsed: IETF.RFC.`9112`.Response.Head?
-                do throws(IETF.RFC.`9112`.Message.Coder.Error) {
-                    parsed = try coder.response(answering: method)
-                } catch {
-                    throw .unreachable
-                }
-                if let parsed {
-                    let code = parsed.line.status.code
-                    guard code < 100 || code > 199 || code == 101 else { continue }
-                    buffered = coder.take()
-                    return parsed
-                }
-                let bytes: [Byte]
-                do throws(HTTP.Client.Error) {
-                    bytes = try await receive()
-                } catch {
-                    throw .unreachable
-                }
-                guard !bytes.isEmpty else { throw .unreachable }
-                do throws(IETF.RFC.`9112`.Message.Coder.Error) {
-                    try coder.append(bytes, accumulating: .head)
-                } catch {
-                    throw .unreachable
-                }
-            }
-        }
-
-        private func advance() async throws(HTTP.Client.Error) -> [Byte]? {
-            while true {
-                switch framing {
-                case .done:
-                    return nil
-
-                case .length(let remaining):
-                    guard remaining > 0 else {
-                        framing = .done
-                        return nil
-                    }
-                    let bytes = try await available()
-                    guard !bytes.isEmpty else { throw .interrupted }
-                    let taken = Array(bytes.prefix(remaining))
-                    framing = .length(remaining - taken.count)
-                    return taken
-
-                case .untilClose:
-                    let bytes = try await available()
-                    guard !bytes.isEmpty else {
-                        framing = .done
-                        return nil
-                    }
-                    return bytes
-
-                case .chunked(var decoder):
-                    let data = try decoder.decode(&buffered)
-                    framing = decoder.finished ? .done : .chunked(decoder)
-                    if !data.isEmpty { return data }
-                    if decoder.finished { return nil }
-                    let bytes = try await receive()
-                    guard !bytes.isEmpty else { throw .interrupted }
-                    buffered.append(contentsOf: bytes)
-                }
-            }
-        }
-
-        private func available() async throws(HTTP.Client.Error) -> [Byte] {
-            guard buffered.isEmpty else {
-                defer { buffered = [] }
-                return buffered
-            }
-            return try await receive()
-        }
-    }
-
-    extension HTTP.Client.Network.Connection {
-        private func receive() async throws(HTTP.Client.Error) -> [Byte] {
-            guard var connection = stream.take() else { return [] }
-            let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: Self.chunk)
-            defer { unsafe buffer.deallocate() }
-            var output = unsafe OutputSpan(buffer: buffer, initializedCount: 0)
-            var failed = false
-            do throws(Failure) {
-                _ = try await connection.reader.read(into: &output)
+        private func head() async throws(HTTP.Client.Error) -> IETF.RFC.`9112`.Response.Head {
+            guard var halves = halves.take() else { throw .unreachable }
+            var head: IETF.RFC.`9112`.Response.Head?
+            do throws(HTTP.Client.Error) {
+                head = try await halves.answer.head()
             } catch {
-                failed = true
+                head = nil
             }
-            let count = unsafe output.finalize(for: buffer)
-            if let orphan = restore(connection) {
-                await Self.shut(orphan)
-                throw .interrupted
+            if let orphan = restore(halves) {
+                await orphan.shut()
+                throw .unreachable
             }
-            guard !failed else { throw .interrupted }
-            return unsafe Array(buffer[..<count])
+            guard let head else { throw .unreachable }
+            return head
         }
 
         private func transmit(_ bytes: [Byte]) async throws(HTTP.Client.Error) {
-            guard var connection = stream.take() else { throw .unreachable }
+            guard var halves = halves.take() else { throw .unreachable }
             var failed = false
             do throws(Failure) {
-                try await connection.writer.write(bytes.span)
+                try await halves.writer.write(bytes.span)
             } catch {
                 failed = true
             }
-            if let orphan = restore(connection) {
-                await Self.shut(orphan)
+            if let orphan = restore(halves) {
+                await orphan.shut()
                 throw .unreachable
             }
             guard !failed else { throw .unreachable }

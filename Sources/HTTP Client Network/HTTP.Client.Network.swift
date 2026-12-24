@@ -17,6 +17,8 @@
     }
 
     extension HTTP.Client.Network {
+        static let chunk = 16 * 1024
+
         static let trust: TLS.Trust = {
             #if os(macOS)
                 if let system = TLS.Trust.system() { return system }

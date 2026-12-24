@@ -97,6 +97,7 @@ let package = Package(
             traits: [.defaults, .trait(name: "Coder", condition: .when(traits: ["Socket"]))]
         ),
         .package(url: "https://github.com/rule-codes/tls", branch: "main"),
+        .package(url: "https://github.com/rule-codes/stream", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
     ],
     targets: [
@@ -150,6 +151,7 @@ let package = Package(
                     condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(name: "TLS", package: "tls", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "Stream", package: "stream", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "TLS Security", package: "tls", condition: .when(platforms: [.macOS], traits: ["Socket"])),
                 .product(
                     name: "IETF RFC 9112",
@@ -356,6 +358,9 @@ let package = Package(
                     package: "ip-address",
                     condition: .when(platforms: network)
                 ),
+                .product(name: "IETF RFC 9112", package: "ietf-rfc-9112", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "Stream", package: "stream", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "TLS", package: "tls", condition: .when(platforms: network, traits: ["Socket"])),
             ]
         ),
     ],
