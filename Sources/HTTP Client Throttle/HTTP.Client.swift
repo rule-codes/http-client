@@ -48,7 +48,7 @@
             backoff: Throttle.Backoff,
             clock: Timer
         ) -> Self where Timer.Duration == Swift.Duration {
-            let retry = HTTP.Client.Retry(limit: limit, backoff: backoff, clock: clock)
+            let retry = HTTP.Client.Retry(retry: Clock.Retry(limit: limit, backoff: backoff), clock: clock)
             let client = self
             return Self(
                 send: { request throws(HTTP.Client.Error) in
