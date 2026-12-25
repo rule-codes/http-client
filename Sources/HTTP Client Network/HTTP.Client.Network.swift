@@ -116,31 +116,8 @@
             after sent: AsyncStream<Bool>? = nil,
             _ operation: @escaping @Sendable () async throws(HTTP.Client.Error) -> Value
         ) async throws(HTTP.Client.Error) -> Value {
-            let outcome = await withTaskGroup(of: Result<Value, HTTP.Client.Error>?.self) { group in
-                group.addTask {
-                    do throws(HTTP.Client.Error) {
-                        return .success(try await operation())
-                    } catch {
-                        return .failure(error)
-                    }
-                }
-                group.addTask {
-                    if let sent {
-                        for await abandoned in sent where abandoned { return nil }
-                    }
-                    do {
-                        try await clock.sleep(for: timeout)
-                    } catch {
-                        return nil
-                    }
-                    return nil
-                }
-                defer { group.cancelAll() }
-                guard let first = await group.next() else { return Result<Value, HTTP.Client.Error>?.none }
-                return first
-            }
-            guard let outcome else { throw .unreachable }
-            return try outcome.get()
+            guard let value = try await HTTP.Client.within(timeout, clock: clock, after: sent, operation) else { throw .unreachable }
+            return value
         }
     }
 

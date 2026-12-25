@@ -19,11 +19,13 @@ let package = Package(
         .library(name: "HTTP Client Network", targets: ["HTTP Client Network"]),
         .library(name: "HTTP Client Public", targets: ["HTTP Client Public"]),
         .library(name: "HTTP Client Interface", targets: ["HTTP Client Interface"]),
+        .library(name: "HTTP Client Server Sent Events", targets: ["HTTP Client Server Sent Events"]),
         .library(name: "HTTP Client Sitemap", targets: ["HTTP Client Sitemap"]),
         .library(name: "HTTP Client Throttle", targets: ["HTTP Client Throttle"]),
     ],
     traits: [
         .trait(name: "Interface", description: "HTTP Client Interface: a client is a transport of http-router, so an interface is built over it"),
+        .trait(name: "ServerSentEvents", description: "HTTP Client Server Sent Events: a connection to an event stream that reconnects and resumes, over whatwg-html"),
         .trait(name: "Sitemap", description: "HTTP Client Sitemap: every address of a site's sitemaps, read over a client"),
         .trait(name: "Throttle", description: "HTTP Client Throttle: a client that keeps under a throttle and a client that retries a refused request, over throttle"),
         .trait(name: "Socket", description: "A network transport for macOS and Linux, over socket, RFC 9112 and tls"),
@@ -216,6 +218,20 @@ let package = Package(
             ]
         ),
         .target(
+            name: "HTTP Client Server Sent Events",
+            dependencies: [
+                .target(name: "HTTP Client"),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "WHATWG HTML", package: "whatwg-html", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "WHATWG HTML Server Sent Events", package: "whatwg-html", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "Throttle", package: "throttle", condition: .when(traits: ["ServerSentEvents"])),
+            ]
+        ),
+        .target(
             name: "HTTP Client Sitemap",
             dependencies: [
                 .target(name: "HTTP Client"),
@@ -266,6 +282,20 @@ let package = Package(
                 .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Interface"])),
                 .product(name: "Parser", package: "parser", condition: .when(traits: ["Interface"])),
                 .product(name: "Serializer", package: "serializer", condition: .when(traits: ["Interface"])),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Client Server Sent Events Tests",
+            dependencies: [
+                .target(name: "HTTP Client"),
+                .target(name: "HTTP Client Server Sent Events"),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "WHATWG HTML", package: "whatwg-html", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "WHATWG HTML Server Sent Events", package: "whatwg-html", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["ServerSentEvents"])),
             ]
         ),
         .testTarget(

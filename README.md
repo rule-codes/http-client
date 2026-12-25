@@ -15,6 +15,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "HTTP Client Network", package: "http-client")`, which needs `traits: ["Socket"]` on the `.package` line
 - `.product(name: "HTTP Client Public", package: "http-client")`, which needs `traits: ["Public"]` on the `.package` line
 - `.product(name: "HTTP Client Interface", package: "http-client")`, which needs `traits: ["Interface"]` on the `.package` line
+- `.product(name: "HTTP Client Server Sent Events", package: "http-client")`, which needs `traits: ["ServerSentEvents"]` on the `.package` line
 - `.product(name: "HTTP Client Sitemap", package: "http-client")`, which needs `traits: ["Sitemap"]` on the `.package` line
 - `.product(name: "HTTP Client Throttle", package: "http-client")`, which needs `traits: ["Throttle"]` on the `.package` line
 
@@ -26,12 +27,14 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP Client Network` (library)
 - `HTTP Client Public` (library)
 - `HTTP Client Interface` (library)
+- `HTTP Client Server Sent Events` (library)
 - `HTTP Client Sitemap` (library)
 - `HTTP Client Throttle` (library)
 
 ## Traits
 
 - `Interface`
+- `ServerSentEvents`
 - `Sitemap`
 - `Throttle`
 - `Socket`
@@ -75,6 +78,20 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `HTTP.Client.Public` (struct)
 - `HTTP.Client.Public.Error` (enum)
+
+### HTTP_Client_Server_Sent_Events
+
+- `WHATWG.HTML.Event.Source.Connection` (struct)
+- `WHATWG.HTML.Event.Source.Connection.AsyncIterator` (typealias)
+- `WHATWG.HTML.Event.Source.Connection.Element` (typealias)
+- `WHATWG.HTML.Event.Source.Connection.Error` (enum)
+- `WHATWG.HTML.Event.Source.Connection.Failure` (typealias)
+- `WHATWG.HTML.Event.Source.Connection.Interruption` (enum)
+- `WHATWG.HTML.Event.Source.Connection.Iterator` (struct)
+- `WHATWG.HTML.Event.Source.Connection.Iterator.Element` (typealias)
+- `WHATWG.HTML.Event.Source.Connection.Iterator.Failure` (typealias)
+- `WHATWG.HTML.Event.Source.Connection.Pause` (struct)
+- `WHATWG.HTML.Event.Source.Connection.Update` (enum)
 
 ### HTTP_Client_Sitemap
 
