@@ -102,7 +102,8 @@
         ) async -> (bytes: [Byte], failure: HTTP.Client.Error?) {
             var bytes: [Byte] = []
             do throws(HTTP.Client.Error) {
-                while let chunk = try await answer.next() { bytes.append(contentsOf: chunk) }
+                var trailers = IETF.RFC.`9110`.Message.Trailers()
+                while let chunk = try await answer.next(trailers: &trailers) { bytes.append(contentsOf: chunk) }
                 return (bytes, nil)
             } catch {
                 return (bytes, error)

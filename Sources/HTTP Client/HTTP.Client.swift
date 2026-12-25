@@ -46,19 +46,18 @@ extension HTTP.Client {
             send: { request throws(HTTP.Client.Error) in
                 let response = try await streaming.send(request)
                 var content: [Byte]?
+                var trailers = response.trailers
                 if let body = response.content {
-                    var whole: [Byte] = []
-                    for try await chunk in body {
-                        whole.append(contentsOf: chunk)
-                    }
-                    content = whole
+                    let whole = try await body.whole()
+                    content = whole.content
+                    trailers = IETF.RFC.`9110`.Message.Trailers(Array(trailers) + Array(whole.trailers))
                 }
                 return IETF.RFC.`9110`.Message.Response(
                     status: response.status,
                     reason: response.reason,
                     headers: response.headers,
                     content: content,
-                    trailers: response.trailers
+                    trailers: trailers
                 )
             },
             streaming: streaming
@@ -77,6 +76,12 @@ extension HTTP.Client {
         _ request: IETF.RFC.`9110`.Message.Request<[Byte]>
     ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<HTTP.Client.Body> {
         try await streaming.send(request)
+    }
+
+    public func stream(
+        uploading request: IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>
+    ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<HTTP.Client.Body> {
+        try await streaming.upload(request)
     }
 }
 
@@ -130,9 +135,16 @@ extension HTTP.Client {
             send: { [sending] request throws(HTTP.Client.Error) in
                 try await sending(prepare(request))
             },
-            streaming: HTTP.Client.Streaming { request throws(HTTP.Client.Error) in
-                try await streaming.send(prepare(request))
-            }
+            streaming: HTTP.Client.Streaming(
+                send: { request throws(HTTP.Client.Error) in
+                    try await streaming.send(prepare(request))
+                },
+                upload: { request throws(HTTP.Client.Error) in
+                    let prepared = try prepare(request.holding(nil))
+                    let body = prepared.content.map { HTTP.Client.Body(chunks: [$0]) } ?? request.content
+                    return try await streaming.upload(prepared.holding(body))
+                }
+            )
         )
     }
 }

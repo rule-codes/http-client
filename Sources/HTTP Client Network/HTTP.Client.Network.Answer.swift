@@ -62,7 +62,9 @@
             }
         }
 
-        mutating func next() async throws(HTTP.Client.Error) -> [Byte]? {
+        mutating func next(
+            trailers: inout IETF.RFC.`9110`.Message.Trailers
+        ) async throws(HTTP.Client.Error) -> [Byte]? {
             switch consume self {
             case .framed(var messages):
                 let event: IETF.RFC.`9112`.Connection.Client.Decoder.Event?
@@ -75,7 +77,11 @@
                 self = .framed(messages)
                 switch event {
                 case .body(let bytes): return bytes
-                case .end: return nil
+
+                case .end(let fields):
+                    trailers = fields
+                    return nil
+
                 case .head, .tunnel, nil: throw .interrupted
                 }
 

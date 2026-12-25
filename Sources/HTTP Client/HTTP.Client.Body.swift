@@ -1,5 +1,6 @@
 public import Byte
 public import HTTP
+import IETF_RFC_9110
 
 extension HTTP.Client {
     @frozen public struct Body: Sendable {
@@ -18,6 +19,17 @@ extension HTTP.Client.Body: AsyncSequence {
 
     public func makeAsyncIterator() -> HTTP.Client.Reader {
         make()
+    }
+}
+
+extension HTTP.Client.Body {
+    func whole() async throws(HTTP.Client.Error) -> (content: [Byte], trailers: IETF.RFC.`9110`.Message.Trailers) {
+        var reader = make()
+        var content: [Byte] = []
+        while let chunk = try await reader.next() {
+            content.append(contentsOf: chunk)
+        }
+        return (content, await reader.trailers())
     }
 }
 

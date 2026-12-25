@@ -27,10 +27,16 @@
                     try await admit()
                     return try await client.send(request)
                 },
-                streaming: HTTP.Client.Streaming { request throws(HTTP.Client.Error) in
-                    try await admit()
-                    return try await client.stream(request)
-                }
+                streaming: HTTP.Client.Streaming(
+                    send: { request throws(HTTP.Client.Error) in
+                        try await admit()
+                        return try await client.stream(request)
+                    },
+                    upload: { request throws(HTTP.Client.Error) in
+                        try await admit()
+                        return try await client.stream(uploading: request)
+                    }
+                )
             )
         }
 
@@ -54,9 +60,12 @@
                 send: { request throws(HTTP.Client.Error) in
                     try await retry.response(to: request) { request throws(HTTP.Client.Error) in try await client.send(request) }
                 },
-                streaming: HTTP.Client.Streaming { request throws(HTTP.Client.Error) in
-                    try await retry.response(to: request) { request throws(HTTP.Client.Error) in try await client.stream(request) }
-                }
+                streaming: HTTP.Client.Streaming(
+                    send: { request throws(HTTP.Client.Error) in
+                        try await retry.response(to: request) { request throws(HTTP.Client.Error) in try await client.stream(request) }
+                    },
+                    upload: client.streaming.upload
+                )
             )
         }
     }
