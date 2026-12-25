@@ -255,7 +255,7 @@ let package = Package(
                 .product(name: "WHATWG HTML Server Sent Events", package: "whatwg-html", condition: .when(traits: ["Interface"])),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["Interface"])),
-                .product(name: "Either", package: "either"),
+                .product(name: "Either", package: "either", condition: .when(traits: ["Interface"])),
                 .product(name: "Form", package: "form", condition: .when(traits: ["Interface"])),
                 .product(name: "Form Macros", package: "form", condition: .when(traits: ["Interface"])),
                 .product(name: "Interface", package: "interface", condition: .when(traits: ["Interface"])),
@@ -327,11 +327,11 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["Public"])),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035", condition: .when(traits: ["Public"])),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 6761", package: "ietf-rfc-6761", condition: .when(traits: ["Public"])),
-                .product(name: "IP Address", package: "ip-address"),
-                .product(name: "Domain Name System", package: "domain-name-system"),
+                .product(name: "IP Address", package: "ip-address", condition: .when(traits: ["Public"])),
+                .product(name: "Domain Name System", package: "domain-name-system", condition: .when(traits: ["Public"])),
             ]
         ),
         .testTarget(
@@ -356,7 +356,7 @@ let package = Package(
                 .product(
                     name: "IP Address",
                     package: "ip-address",
-                    condition: .when(platforms: network)
+                    condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(name: "IETF RFC 9112", package: "ietf-rfc-9112", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "Stream", package: "stream", condition: .when(platforms: network, traits: ["Socket"])),
