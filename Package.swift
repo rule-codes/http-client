@@ -368,6 +368,7 @@ let package = Package(
             name: "HTTP Client Network Tests",
             dependencies: [
                 .target(name: "HTTP Client"),
+                .target(name: "HTTP Client Foundation Integration"),
                 .target(name: "HTTP Client Network"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),

@@ -64,24 +64,28 @@
             }
             var input: InputStream?
             var output: OutputStream?
-            Foundation.Stream.getBoundStreams(withBufferSize: 64 * 1024, inputStream: &input, outputStream: &output)
+            // SAFETY: the two pointers are to the locals above and do not outlive the call.
+            unsafe Foundation.Stream.getBoundStreams(withBufferSize: 64 * 1024, inputStream: &input, outputStream: &output)
             guard let input, let output else {
                 completionHandler(nil)
                 return
             }
             let pump = HTTP.Client.Pump()
-            output.delegate = pump
+            // SAFETY: the stream holds its delegate unowned; the task below holds the pump and clears it first.
+            unsafe output.delegate = pump
             CFWriteStreamSetDispatchQueue(output as CFWriteStream, DispatchQueue(label: "codes.rule.http-client.upload"))
             output.open()
             // SAFETY: after `open`, only this task touches the stream.
             nonisolated(unsafe) let sink = output
             let written = Task {
                 do throws(HTTP.Client.Error) {
-                    try await pump.write(upload, into: sink)
+                    try await unsafe pump.write(upload, into: sink)
                 } catch {
                     if !Task.isCancelled { self.abandon(error) }
                 }
-                sink.close()
+                unsafe sink.delegate = nil
+                unsafe sink.close()
+                withExtendedLifetime(pump) {}
             }
             writing.withLock { $0.task = written }
             completionHandler(input)
