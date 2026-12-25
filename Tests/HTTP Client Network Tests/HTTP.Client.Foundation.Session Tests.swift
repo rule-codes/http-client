@@ -47,7 +47,8 @@
 
             static func respond(to request: Swift.String) -> [UInt8]? {
                 let path = request.split(separator: " " as Character).dropFirst().first.map { Swift.String($0) } ?? ""
-                let body = request.range(of: "\r\n\r\n").map { Swift.String(request[$0.upperBound...]) } ?? ""
+                let sent = request.range(of: "\r\n\r\n").map { Swift.String(request[$0.upperBound...]) } ?? ""
+                let body = request.lowercased().contains("transfer-encoding: chunked") ? unchunked(sent) : sent
                 let asked = request.lowercased().contains("x-asked: yes")
                 switch path {
                 case "/echo":
@@ -69,6 +70,19 @@
                 default:
                     return nil
                 }
+            }
+
+            static func unchunked(_ framed: Swift.String) -> Swift.String {
+                var rest = ArraySlice(framed.utf8)
+                var content: [UInt8] = []
+                while let end = rest.firstIndex(of: UInt8(ascii: "\r")),
+                    let size = Int(Swift.String(decoding: rest[..<end], as: UTF8.self), radix: 16), size > 0
+                {
+                    let chunk = rest[end...].dropFirst(2)
+                    content += chunk.prefix(size)
+                    rest = chunk.dropFirst(size + 2)
+                }
+                return Swift.String(decoding: content, as: UTF8.self)
             }
 
             static func whole(_ received: Swift.String) -> Bool {
