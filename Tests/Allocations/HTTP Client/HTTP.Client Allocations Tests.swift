@@ -21,42 +21,44 @@
         }
         static let field = IETF.RFC.`9110`.Field(name: .accept, value: .init(unchecked: "text/html"))
 
+        // CEILING: A client holds closures, and a streaming holds two: the one that sends and the one that uploads
+        // a body. A wrapper holds what it adds to every request in the closures of the client it returns.
         @Test
         func `building clients`() throws {
             let origin = try IETF.RFC.`3986`.URI("https://example.com/")
             Self.record("HTTP.Client.init(send:streaming:)", expected: 0) {
                 Benchmark.consume(HTTP.Client(send: { _ in Response(status: .ok) }, streaming: Self.streaming))
             }
-            Self.record("HTTP.Client.init(send:)", expected: 1) {
+            Self.record("HTTP.Client.init(send:)", expected: 2) {
                 Benchmark.consume(HTTP.Client(send: { _ in Response(status: .ok) }))
             }
             Self.record("HTTP.Client.init(streaming:)", expected: 1) {
                 Benchmark.consume(HTTP.Client(streaming: Self.streaming))
             }
-            Self.record("HTTP.Client.answered(by:)", expected: 2) {
+            Self.record("HTTP.Client.answered(by:)", expected: 3) {
                 Benchmark.consume(HTTP.Client.answered { _ in Response(status: .ok) })
             }
-            Self.record("HTTP.Client.Streaming.init(send:)", expected: 0) {
+            Self.record("HTTP.Client.Streaming.init(send:)", expected: 1) {
                 Benchmark.consume(
                     HTTP.Client.Streaming { _ in IETF.RFC.`9110`.Message.Response<HTTP.Client.Body>(status: .ok) }
                 )
             }
-            Self.record("HTTP.Client.Streaming.answered(by:)", expected: 1) {
+            Self.record("HTTP.Client.Streaming.answered(by:)", expected: 2) {
                 Benchmark.consume(
                     HTTP.Client.Streaming.answered { _ in IETF.RFC.`9110`.Message.Response<HTTP.Client.Body>(status: .ok) }
                 )
             }
-            Self.record("HTTP.Client.prepared(by:)", expected: 2) {
+            Self.record("HTTP.Client.prepared(by:)", expected: 3) {
                 Benchmark.consume(Self.client.prepared { $0 })
             }
-            Self.record("HTTP.Client.header(_:)", expected: 3) {
+            Self.record("HTTP.Client.header(_:)", expected: 4) {
                 Benchmark.consume(Self.client.header(Self.field))
             }
-            Self.record("HTTP.Client.origin(_:)", expected: 2) {
+            Self.record("HTTP.Client.origin(_:)", expected: 3) {
                 Benchmark.consume(Self.client.origin(origin))
             }
             let token = try IETF.RFC.`6750`.Bearer(token: "token")
-            Self.record("HTTP.Client.bearer(_:)", expected: 3) {
+            Self.record("HTTP.Client.bearer(_:)", expected: 4) {
                 do { Benchmark.consume(try Self.client.bearer(token)) } catch {}
             }
         }
@@ -109,15 +111,15 @@
         static let counter = HTTP.Client.Counter()
 
         // CEILING: A wrapping client holds closures. `counting` holds one over the counter and the client it sends
-        // over, and one for the streaming derived from it. `basic` holds two, as every `prepared` client does, and
+        // over, and two for the streaming derived from it. `basic` holds three, as every `prepared` client does, and
         // the other three make the header value from the credentials.
         @Test
         func `wrapping clients`() throws {
             let credentials = try IETF.RFC.`7617`.Basic(userID: "user", password: "password")
-            Self.record("HTTP.Client.Counter.counting(_:)", expected: 2) {
+            Self.record("HTTP.Client.Counter.counting(_:)", expected: 3) {
                 Benchmark.consume(Self.counter.counting(Self.client))
             }
-            Self.record("HTTP.Client.basic(_:)", expected: 5) {
+            Self.record("HTTP.Client.basic(_:)", expected: 6) {
                 do { Benchmark.consume(try Self.client.basic(credentials)) } catch {}
             }
         }

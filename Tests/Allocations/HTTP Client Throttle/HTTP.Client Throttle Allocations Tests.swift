@@ -14,6 +14,7 @@
     extension Allocations {
         static let client = HTTP.Client.answered { _ in IETF.RFC.`9110`.Message.Response<[Byte]>(status: .ok) }
 
+        // CEILING: A paced client holds the closures it sends over, one of them for uploading a body.
         @Test
         func `paced clients`() throws {
             let limits = [try Throttle(2, per: .seconds(1))]
@@ -22,7 +23,7 @@
             Self.record("HTTP.Client.Whole.init()", expected: 0) {
                 Benchmark.consume(HTTP.Client.Whole())
             }
-            Self.record("HTTP.Client.limited(by:for:)", expected: 3) {
+            Self.record("HTTP.Client.limited(by:for:)", expected: 4) {
                 Benchmark.consume(Self.client.limited(by: limiter, for: 1))
             }
             Self.record("HTTP.Client.limited(to:clock:)", expected: 5) {
