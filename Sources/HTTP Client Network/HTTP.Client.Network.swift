@@ -36,8 +36,8 @@
         ) throws(HTTP.Client.Error) -> [Byte] {
             guard case .resource(let address) = request.target else { throw .malformed }
             let path: IETF.RFC.`3986`.URI.Path
-            if let given = address.path, !given.isEmpty {
-                path = given
+            if !address.path.isEmpty {
+                path = address.path
             } else {
                 do throws(IETF.RFC.`3986`.URI.Path.Error) {
                     path = try IETF.RFC.`3986`.URI.Path("/")
