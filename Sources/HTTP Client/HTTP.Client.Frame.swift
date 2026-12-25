@@ -9,7 +9,7 @@ extension HTTP.Client {
 extension HTTP.Client.Frame {
     public static func request(_ request: IETF.RFC.`9110`.Message.Request<[Byte]>) -> [UInt8] {
         let content = request.content ?? []
-        var frame: [Byte] = []
+        var frame: [UInt8] = []
         frame.reserveCapacity(256 + content.count)
         append(request.method.description, to: &frame)
         append("\n", to: &frame)
@@ -17,20 +17,20 @@ extension HTTP.Client.Frame {
         append("\n", to: &frame)
         append(request.headers, to: &frame)
         append("\n", to: &frame)
-        frame.append(contentsOf: content)
-        return [UInt8](bitPatterns: frame)
+        frame.append(contentsOf: content.lazy.map(\.bitPattern))
+        return frame
     }
 
     public static func response(_ response: IETF.RFC.`9110`.Message.Response<[Byte]>) -> [UInt8] {
         let content = response.content ?? []
-        var frame: [Byte] = []
+        var frame: [UInt8] = []
         frame.reserveCapacity(256 + content.count)
         append(String(response.status.code), to: &frame)
         append("\n", to: &frame)
         append(response.headers, to: &frame)
         append("\n", to: &frame)
-        frame.append(contentsOf: content)
-        return [UInt8](bitPatterns: frame)
+        frame.append(contentsOf: content.lazy.map(\.bitPattern))
+        return frame
     }
 
     public static func response(_ bytes: [UInt8]) throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
@@ -72,15 +72,19 @@ extension HTTP.Client.Frame {
         )
     }
 
-    private static func append(_ text: String, to frame: inout [Byte]) {
-        frame.append(contentsOf: text.utf8.lazy.map(Byte.init(bitPattern:)))
+    private static func append(_ text: String, to frame: inout [UInt8]) {
+        frame.append(contentsOf: text.utf8)
     }
 
-    private static func append(_ headers: IETF.RFC.`9110`.Message.Headers, to frame: inout [Byte]) {
+    private static func append(_ headers: IETF.RFC.`9110`.Message.Headers, to frame: inout [UInt8]) {
         for field in headers {
             append(field.name.description, to: &frame)
             append(": ", to: &frame)
-            field.value.serialize(into: &frame)
+            if field.value.isText {
+                append(field.value.text, to: &frame)
+            } else {
+                frame.append(contentsOf: field.value.bytes.lazy.map(\.bitPattern))
+            }
             append("\n", to: &frame)
         }
     }

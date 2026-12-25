@@ -16,7 +16,7 @@
 
         @Test
         func `framing a request`() {
-            Self.record("HTTP.Client.Frame.request(_:)", expected: 2) {
+            Self.record("HTTP.Client.Frame.request(_:)", expected: 1) {
                 Benchmark.consume(HTTP.Client.Frame.request(Self.request))
             }
         }

@@ -64,6 +64,10 @@ extension HTTP.Client.Redirect {
         }
     }
 
+    static func withoutFragment(_ address: IETF.RFC.`3986`.URI) -> IETF.RFC.`3986`.URI {
+        address.fragment == nil ? address : address.settingFragment(nil)
+    }
+
     static func shareOrigin(_ first: IETF.RFC.`3986`.URI, _ second: IETF.RFC.`3986`.URI) -> Swift.Bool {
         guard let first = origin(of: first), let second = origin(of: second) else { return false }
         return first == second
@@ -82,12 +86,12 @@ extension HTTP.Client.Redirect {
         refusing refuse: (HTTP.Client.Redirect.Error) -> Failure
     ) async throws(Failure) -> HTTP.Client.Redirect.Answer<Content> {
         guard case .resource(let given) = request.target else { throw refuse(.relative) }
-        let start = given.settingFragment(nil)
+        let start = Self.withoutFragment(given)
         var address = start
         var request = request
         request.target = .resource(start)
         var addresses = [start]
-        var sent = [(method: request.method, address: start)]
+        var sent: [(method: IETF.RFC.`9110`.Method, address: IETF.RFC.`3986`.URI)] = []
         var followed: Cardinal = 0
         while true {
             let response = try await send(request)
@@ -96,12 +100,13 @@ extension HTTP.Client.Redirect {
             }
             let next: IETF.RFC.`3986`.URI
             do throws(IETF.RFC.`3986`.Error) {
-                next = try address.resolve(location.description).settingFragment(nil)
+                next = Self.withoutFragment(try address.resolve(location.description))
             } catch {
                 throw refuse(.location)
             }
             if !insecure, address.scheme?.isSecure == true, next.scheme?.isSecure != true { throw refuse(.insecure(next)) }
             if !crossOrigin, !Self.shareOrigin(start, next) { throw refuse(.origin(next)) }
+            sent.append((method: request.method, address: address))
             let method = Self.method(after: response.status, of: request.method)
             if sent.contains(where: { $0.method == method && $0.address == next }) { throw refuse(.circle) }
             guard followed < limit else { throw refuse(.limit) }
@@ -122,7 +127,6 @@ extension HTTP.Client.Redirect {
             address = next
             request.target = .resource(next)
             addresses.append(next)
-            sent.append((method: method, address: next))
             followed += .one
         }
     }

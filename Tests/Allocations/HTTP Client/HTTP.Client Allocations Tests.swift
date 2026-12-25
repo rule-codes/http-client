@@ -5,6 +5,7 @@
     import HTTP_Client
     import IETF_RFC_3986
     import IETF_RFC_6750
+    import IETF_RFC_7617
     import IETF_RFC_9110
     import Testing
 
@@ -65,9 +66,6 @@
             Self.record("HTTP.Client.Body.init(chunks:)", expected: 0) {
                 Benchmark.consume(HTTP.Client.Body(chunks: Self.chunks))
             }
-            Self.record("HTTP.Client.Body.init(_:)", expected: 3) {
-                Benchmark.consume(HTTP.Client.Body(AsyncStream<[Byte]> { $0.finish() }))
-            }
             Self.record("HTTP.Client.Reader.init(next:)", expected: 0) {
                 Benchmark.consume(HTTP.Client.Reader { nil })
             }
@@ -79,6 +77,66 @@
                 do { Benchmark.consume(try await reader.next()) } catch {}
             }
         }
+
+        struct Chunks: AsyncSequence, Sendable {
+            struct AsyncIterator: AsyncIteratorProtocol {
+                mutating func next() async throws(HTTP.Client.Error) -> [Byte]? { nil }
+            }
+
+            func makeAsyncIterator() -> AsyncIterator { AsyncIterator() }
+        }
+
+        static let failing = Chunks()
+        static let finished = AsyncStream<[Byte]> { $0.finish() }
+
+        // CEILING: A body holds the sequence it reads, in the one closure that makes its readers.
+        @Test
+        func `bodies over a sequence`() {
+            Self.record(
+                "HTTP.Client.Body.init(_: Chunks) where Chunks.Element == [Byte], Chunks.Failure == HTTP.Client.Error, Chunks: AsyncSequence & Sendable",
+                expected: 1
+            ) {
+                Benchmark.consume(HTTP.Client.Body(Self.failing))
+            }
+            Self.record(
+                "HTTP.Client.Body.init(_: Chunks) where Chunks.Element == [Byte], Chunks.Failure == Never, Chunks: AsyncSequence & Sendable",
+                expected: 1
+            ) {
+                Benchmark.consume(HTTP.Client.Body(Self.finished))
+            }
+        }
+
+        static let counter = HTTP.Client.Counter()
+
+        // CEILING: A wrapping client holds closures. `counting` holds one over the counter and the client it sends
+        // over, and one for the streaming derived from it. `basic` holds two, as every `prepared` client does, and
+        // the other three make the header value from the credentials.
+        @Test
+        func `wrapping clients`() throws {
+            let credentials = try IETF.RFC.`7617`.Basic(userID: "user", password: "password")
+            Self.record("HTTP.Client.Counter.counting(_:)", expected: 2) {
+                Benchmark.consume(Self.counter.counting(Self.client))
+            }
+            Self.record("HTTP.Client.basic(_:)", expected: 5) {
+                do { Benchmark.consume(try Self.client.basic(credentials)) } catch {}
+            }
+        }
+
+        // CEILING: One allocation is the array of addresses that the answer returns. The rest is memory that the
+        // runtime takes for the frames of the async calls.
+        @Test(.timeLimit(.minutes(1)))
+        func `following`() throws {
+            let request = Request(method: .get, target: .resource(try IETF.RFC.`3986`.URI("https://example.com/a")))
+            let redirect = HTTP.Client.Redirect(limit: 1)
+            Self.record("HTTP.Client.send(_:following:)", expected: 3) {
+                do { Benchmark.consume(try await Self.client.send(request, following: redirect)) } catch {}
+            }
+            Self.record("HTTP.Client.stream(_:following:)", expected: 3) {
+                do { Benchmark.consume(try await Self.streamed.stream(request, following: redirect)) } catch {}
+            }
+        }
+
+        static let streamed = HTTP.Client(streaming: streaming)
 
         @Test(.timeLimit(.minutes(1)))
         func `sending`() {
