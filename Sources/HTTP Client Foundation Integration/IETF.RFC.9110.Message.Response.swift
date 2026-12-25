@@ -1,5 +1,9 @@
-#if canImport(Darwin)
-    public import Foundation
+#if canImport(Darwin) || canImport(FoundationNetworking)
+    #if canImport(FoundationNetworking)
+        public import FoundationNetworking
+    #else
+        public import Foundation
+    #endif
     public import HTTP
     public import HTTP_Client
     public import IETF_RFC_9110

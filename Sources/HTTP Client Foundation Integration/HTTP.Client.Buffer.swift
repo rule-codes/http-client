@@ -15,6 +15,8 @@ extension HTTP.Client {
 
         let stop: @Sendable () -> Void
 
+        let cancelled: @Sendable () -> Void
+
         // SAFETY: a lock, because the sender appends from a delegate queue that cannot await. Each access moves one chunk.
         let state = Mutex(State())
 
@@ -23,13 +25,15 @@ extension HTTP.Client {
             low: Int = 16 * 1024,
             pause: @escaping @Sendable () -> Void,
             resume: @escaping @Sendable () -> Void,
-            stop: @escaping @Sendable () -> Void
+            stop: @escaping @Sendable () -> Void,
+            cancelled: @escaping @Sendable () -> Void = {}
         ) {
             self.high = high
             self.low = low
             self.pause = pause
             self.resume = resume
             self.stop = stop
+            self.cancelled = cancelled
         }
     }
 }
@@ -70,6 +74,7 @@ extension HTTP.Client.Buffer {
                 if ready { continuation.resume() }
             }
         } onCancel: {
+            cancelled()
             end(.interrupted)
             stop()
         }

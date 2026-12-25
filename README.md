@@ -101,3 +101,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### HTTP_Client_Throttle
 
 - `HTTP.Client.Whole` (struct)
+
+## Left out
+
+On Linux, over FoundationNetworking, an exchange of `HTTP Client Foundation Integration` is whole: a request body is read in full before it is sent, and the answer arrives only once it has ended, so an answer that never ends (an event stream) does not arrive and memory holds all of it.

@@ -9,26 +9,32 @@
         public static func foundation(
             relativeTo base: URL? = nil,
             session: URLSession = .shared,
-            timeout: Duration
+            timeout: Duration? = nil,
+            redirects: HTTP.Client.Redirect.Follower = .client,
+            adjusting adjust: @escaping @Sendable (inout URLRequest) -> Void = { _ in },
+            failing failed: @escaping @Sendable (any Swift.Error) -> Void = { _ in }
         ) -> Self {
             Self(
                 send: { request throws(HTTP.Client.Error) in
-                    var sent = try URLRequest(request, relativeTo: base)
-                    sent.timeoutInterval = Self.seconds(timeout)
+                    let sent = try URLRequest(request, relativeTo: base, timeout: timeout, adjusting: adjust)
                     let task = session.dataTask(with: sent)
-                    return try await Self.answer(of: task, to: HTTP.Client.Receiver(for: task))
+                    let failing = HTTP.Client.Failing(failed)
+                    return try await Self.answer(of: task, to: HTTP.Client.Receiver(for: task, redirects: redirects, failing: failing))
                 },
                 upload: { request throws(HTTP.Client.Error) in
                     guard request.trailers.isEmpty else { throw .malformed }
                     let empty: [Byte]? = nil
-                    var sent = try URLRequest(request.holding(empty), relativeTo: base)
-                    sent.timeoutInterval = Self.seconds(timeout)
+                    let sent = try URLRequest(request.holding(empty), relativeTo: base, timeout: timeout, adjusting: adjust)
+                    let failing = HTTP.Client.Failing(failed)
                     guard let body = request.content else {
                         let task = session.dataTask(with: sent)
-                        return try await Self.answer(of: task, to: HTTP.Client.Receiver(for: task))
+                        return try await Self.answer(of: task, to: HTTP.Client.Receiver(for: task, redirects: redirects, failing: failing))
                     }
                     let task = session.uploadTask(withStreamedRequest: sent)
-                    return try await Self.answer(of: task, to: HTTP.Client.Receiver(for: task, uploading: body))
+                    return try await Self.answer(
+                        of: task,
+                        to: HTTP.Client.Receiver(for: task, uploading: body, redirects: redirects, failing: failing)
+                    )
                 }
             )
         }
@@ -43,6 +49,7 @@
                 var answers = receiver.answers.makeAsyncIterator()
                 return await answers.next(isolation: #isolation)
             } onCancel: {
+                receiver.failing(CancellationError())
                 task.cancel()
             }
             guard let answer else {
@@ -50,10 +57,6 @@
                 throw .unreachable
             }
             return try answer.get()
-        }
-
-        static func seconds(_ duration: Duration) -> TimeInterval {
-            TimeInterval(duration.components.seconds) + TimeInterval(duration.components.attoseconds) / 1e18
         }
     }
 #endif

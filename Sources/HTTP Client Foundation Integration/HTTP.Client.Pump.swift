@@ -30,7 +30,7 @@
                 let data = Data(piece.map(\.bitPattern))
                 var offset = 0
                 while offset < data.count {
-                    guard await ready.next(isolation: #isolation) != nil, !Task.isCancelled else { throw .interrupted }
+                    guard await ready.next(isolation: #isolation) != nil, !Task.isCancelled else { return }
                     let count = unsafe data.withUnsafeBytes { buffer in
                         guard let base = buffer.baseAddress else { return 0 }
                         return unsafe output.write(
@@ -39,11 +39,11 @@
                             maxLength: buffer.count - offset
                         )
                     }
-                    guard count > 0 else { throw .interrupted }
+                    guard count > 0 else { return }
                     offset += count
                 }
             }
-            guard !Task.isCancelled else { throw .interrupted }
+            guard !Task.isCancelled else { return }
             guard await reader.trailers().isEmpty else { throw .malformed }
         }
     }

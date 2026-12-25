@@ -1,6 +1,9 @@
-#if canImport(Darwin)
+#if canImport(Darwin) || canImport(FoundationNetworking)
     public import Byte
     public import Foundation
+    #if canImport(FoundationNetworking)
+        public import FoundationNetworking
+    #endif
     public import HTTP
     public import HTTP_Client
     public import IETF_RFC_9110
@@ -18,6 +21,22 @@
                 addValue(field.value.description, forHTTPHeaderField: field.name.description)
             }
             httpBody = request.content.map { Data($0.map(\.bitPattern)) }
+        }
+    }
+
+    extension URLRequest {
+        init(
+            _ request: IETF.RFC.`9110`.Message.Request<[Byte]>,
+            relativeTo base: URL?,
+            timeout: Duration?,
+            adjusting adjust: (inout URLRequest) -> Void
+        ) throws(HTTP.Client.Error) {
+            try self.init(request, relativeTo: base)
+            if let timeout {
+                timeoutInterval =
+                    TimeInterval(timeout.components.seconds) + TimeInterval(timeout.components.attoseconds) / 1e18
+            }
+            adjust(&self)
         }
     }
 #endif

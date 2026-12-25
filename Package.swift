@@ -133,6 +133,7 @@ let package = Package(
                 .product(name: "HTTP", package: "http"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
         .target(

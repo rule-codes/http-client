@@ -1,4 +1,5 @@
 public import Byte
+public import Cardinal
 public import HTTP
 import IETF_RFC_9110
 
@@ -6,7 +7,17 @@ extension HTTP.Client {
     @frozen public struct Body: Sendable {
         let make: @Sendable () -> HTTP.Client.Reader
 
-        public init(_ make: @escaping @Sendable () -> HTTP.Client.Reader) {
+        public let iteration: HTTP.Client.Body.Iteration
+
+        public let length: Cardinal?
+
+        public init(
+            iteration: HTTP.Client.Body.Iteration = .single,
+            length: Cardinal? = nil,
+            _ make: @escaping @Sendable () -> HTTP.Client.Reader
+        ) {
+            self.iteration = iteration
+            self.length = length
             self.make = make
         }
     }
@@ -35,7 +46,7 @@ extension HTTP.Client.Body {
 
 extension HTTP.Client.Body {
     public init(chunks: [[Byte]]) {
-        self.init {
+        self.init(iteration: .multiple) {
             var rest = ArraySlice(chunks)
             return HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in
                 rest.popFirst()
