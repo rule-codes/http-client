@@ -51,10 +51,13 @@
             Self.record("HTTP.Client.prepared(by:)", expected: 3) {
                 Benchmark.consume(Self.client.prepared { $0 })
             }
+            Self.record("HTTP.Client.prepared(knowing:)", expected: 3) {
+                Benchmark.consume(Self.client.prepared(knowing: { request, _ in request }))
+            }
             Self.record("HTTP.Client.header(_:)", expected: 4) {
                 Benchmark.consume(Self.client.header(Self.field))
             }
-            Self.record("HTTP.Client.origin(_:)", expected: 3) {
+            Self.record("HTTP.Client.origin(_:and:)", expected: 4) {
                 Benchmark.consume(Self.client.origin(origin))
             }
             let token = try IETF.RFC.`6750`.Bearer(token: "token")

@@ -33,6 +33,15 @@ extension HTTP.Client.Wrappers {
         static func bytes(_ text: String) -> [Byte] { Array(text.utf8).map { Byte(bitPattern: $0) } }
     }
 
+    final class Told: Sendable {
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
+        let presences = Mutex<[HTTP.Client.Body.Presence]>([])
+    }
+
+    static func upload(_ body: HTTP.Client.Body?) -> IETF.RFC.`9110`.Message.Request<HTTP.Client.Body> {
+        IETF.RFC.`9110`.Message.Request(method: .put, target: IETF.RFC.`9110`.Target(unchecked: "/a"), content: body)
+    }
+
     static func get(_ target: String, headers: IETF.RFC.`9110`.Message.Headers = []) -> Request {
         Request(method: .get, target: IETF.RFC.`9110`.Target(unchecked: target), headers: headers)
     }
@@ -131,6 +140,29 @@ extension HTTP.Client.Wrappers {
             let own = IETF.RFC.`9110`.Field(name: name, value: .init(unchecked: "mine"))
             try await Wrappers.both(client, Wrappers.get("/a", headers: [own]))
             #expect(seen.all.map { $0.headers[name].map(\.text) } == [["2026-12"], ["2026-12"], ["mine"], ["mine"]])
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a preparation is told whether a request has no body, one in memory or a streamed one`() async throws {
+            let told = Wrappers.Told()
+            let client = HTTP.Client.answered { _ in Wrappers.Response(status: .ok) }
+                .prepared(knowing: { request, presence in
+                    told.presences.withLock { $0.append(presence) }
+                    return request
+                })
+            var whole = Wrappers.get("/a")
+            whole.content = Wrappers.Seen.bytes("ab")
+            _ = try await client.send(Wrappers.get("/a"))
+            _ = try await client.send(whole)
+            _ = try await client.stream(Wrappers.get("/a"))
+            _ = try await client.stream(whole)
+            _ = try await client.stream(uploading: Wrappers.upload(nil))
+            _ = try await client.stream(uploading: Wrappers.upload(HTTP.Client.Body(chunks: [Wrappers.Seen.bytes("ab")])))
+            _ = try await client.stream(uploading: Wrappers.upload(HTTP.Client.Body(length: 2) { HTTP.Client.Reader { nil } }))
+            #expect(
+                told.presences.withLock { $0 } == [
+                    .absent, .whole, .absent, .whole, .absent, .streamed(length: nil), .streamed(length: 2),
+                ]
+            )
         }
     }
 }

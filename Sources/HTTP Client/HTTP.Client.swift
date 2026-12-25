@@ -140,9 +140,29 @@ extension HTTP.Client {
                     try await streaming.send(prepare(request))
                 },
                 upload: { request throws(HTTP.Client.Error) in
-                    let prepared = try prepare(request.holding(nil))
-                    let body = prepared.content.map { HTTP.Client.Body(chunks: [$0]) } ?? request.content
-                    return try await streaming.upload(prepared.holding(body))
+                    try await streaming.upload(prepare(request.holding(nil)), else: request.content)
+                }
+            )
+        )
+    }
+
+    public func prepared(
+        knowing prepare:
+            @escaping @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>, HTTP.Client.Body.Presence) throws(HTTP.Client.Error) ->
+            IETF.RFC.`9110`.Message.Request<[Byte]>
+    ) -> Self {
+        let streaming = self.streaming
+        return Self(
+            send: { [sending] request throws(HTTP.Client.Error) in
+                try await sending(prepare(request, request.content == nil ? .absent : .whole))
+            },
+            streaming: HTTP.Client.Streaming(
+                send: { request throws(HTTP.Client.Error) in
+                    try await streaming.send(prepare(request, request.content == nil ? .absent : .whole))
+                },
+                upload: { request throws(HTTP.Client.Error) in
+                    let presence = request.content.map { HTTP.Client.Body.Presence.streamed(length: $0.length) } ?? .absent
+                    return try await streaming.upload(prepare(request.holding(nil), presence), else: request.content)
                 }
             )
         )
@@ -167,5 +187,14 @@ extension HTTP.Client {
             }
             return request
         }
+    }
+}
+
+extension HTTP.Client.Streaming {
+    fileprivate func upload(
+        _ prepared: IETF.RFC.`9110`.Message.Request<[Byte]>,
+        else content: HTTP.Client.Body?
+    ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<HTTP.Client.Body> {
+        try await upload(prepared.holding(prepared.content.map { HTTP.Client.Body(chunks: [$0]) } ?? content))
     }
 }

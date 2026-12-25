@@ -6,6 +6,7 @@ extension HTTP.Client {
         case unreachable
         case malformed
         case interrupted
+        case streamedBody
         case unsupportedAddressMechanism(versionFlag: Swift.String)
     }
 }
