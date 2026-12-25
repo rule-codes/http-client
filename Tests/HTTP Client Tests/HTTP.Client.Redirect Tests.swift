@@ -260,6 +260,21 @@ import Testing
         }
     }
 
+    @Test func `a streamed request whose redirect is refused throws the refusal`() async {
+        let client = HTTP.Client(
+            streaming: HTTP.Client.Streaming.answered { _ in
+                IETF.RFC.`9110`.Message.Response(
+                    status: .found,
+                    headers: [IETF.RFC.`9110`.Field(name: .location, value: .init(unchecked: "http://[bad"))],
+                    content: HTTP.Client.Body(chunks: [])
+                )
+            }
+        )
+        await #expect(throws: HTTP.Client.Redirect.Error.location) {
+            try await client.stream(Self.request(.get, "http://example.com/a"), following: HTTP.Client.Redirect(limit: 1))
+        }
+    }
+
     @Test func `a streaming answer's body is handed over unread, and a body on the way is never read`() async throws {
         // SAFETY: a lock, because a body is made from a sendable closure and the test reads after it. Each access is one append or read.
         let reads = Mutex<[String]>([])
