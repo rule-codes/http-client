@@ -9,7 +9,7 @@
     import Testing
 
     @Suite struct `HTTP.Client.Streaming Tests` {
-        static var client: HTTP.Client.Streaming { HTTP.Client.Streaming.foundation(timeout: .seconds(10)) }
+        static var client: HTTP.Client { HTTP.Client(streaming: .foundation(timeout: .seconds(10))) }
 
         @Test func `a body larger than the stream's buffer is sent whole and in order`() async throws {
             let letters = ["a", "b", "c", "d", "e", "f", "g", "h"]
@@ -29,10 +29,9 @@
                 #expect(failure == nil)
                 var requests = records.makeAsyncIterator()
                 let received = try #require(await requests.next())
-                let sent = received.split(separator: "\r\n").filter { line in
-                    line.allSatisfy { letters.contains(Swift.String($0)) } && line.count > 8
-                }
-                #expect(sent.joined() == pieces.joined())
+                let lines: [Swift.String] = received.split(separator: "\r\n" as Character).map { Swift.String($0) }
+                let data: [Swift.String] = lines.filter { line in line.count > 8 && line.allSatisfy { letters.contains(Swift.String($0)) } }
+                #expect(data.joined() == pieces.joined())
             }
         }
 
@@ -68,7 +67,7 @@
                     sent.add(block.count)
                 }
             } _: { port in
-                let response = try await Self.client.send(HTTP.Client.Network.Integration.Local.get(port: port, path: "/"))
+                let response = try await Self.client.stream(HTTP.Client.Network.Integration.Local.get(port: port, path: "/"))
                 var reader = try #require(response.content).makeAsyncIterator()
                 #expect(try await reader.next() != nil)
                 try await Task.sleep(for: .seconds(1))
