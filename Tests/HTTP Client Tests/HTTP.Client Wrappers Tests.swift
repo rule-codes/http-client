@@ -89,6 +89,20 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.isEmpty)
         }
 
+        @Test(.timeLimit(.minutes(1))) func `a client keeps an address at another origin it was told of, and no other`() async throws {
+            let seen = Wrappers.Seen()
+            let client = seen.client.origin(
+                try IETF.RFC.`3986`.URI("https://api.example.com"),
+                and: [try IETF.RFC.`3986`.URI("https://files.example.com")]
+            )
+            try await Wrappers.both(client, Wrappers.get("https://files.example.com/v1/files"))
+            #expect(seen.all.map(\.target.reference) == ["https://files.example.com/v1/files", "https://files.example.com/v1/files"])
+            for foreign in ["http://files.example.com/v1/files", "https://elsewhere.example.org/v1/files"] {
+                await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.send(Wrappers.get(foreign)) }
+            }
+            #expect(seen.all.count == 2)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))

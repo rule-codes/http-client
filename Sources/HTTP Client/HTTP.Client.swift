@@ -150,8 +150,14 @@ extension HTTP.Client {
 }
 
 extension HTTP.Client {
-    public func origin(_ origin: IETF.RFC.`3986`.URI) -> Self {
-        prepared { request throws(HTTP.Client.Error) in
+    public func origin(_ origin: IETF.RFC.`3986`.URI, and others: [IETF.RFC.`3986`.URI] = []) -> Self {
+        let admitted = others.compactMap(HTTP.Client.Redirect.origin(of:))
+        return prepared { request throws(HTTP.Client.Error) in
+            if case .resource(let address) = request.target, let theirs = HTTP.Client.Redirect.origin(of: address),
+                admitted.contains(theirs)
+            {
+                return request
+            }
             guard case .origin = request.target, let reference = request.target.reference else { throw .malformed }
             var request = request
             do {
