@@ -359,6 +359,7 @@ let package = Package(
                     condition: .when(platforms: network, traits: ["Socket"])
                 ),
                 .product(name: "IETF RFC 9112", package: "ietf-rfc-9112", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "Stream", package: "stream", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "TLS", package: "tls", condition: .when(platforms: network, traits: ["Socket"])),
             ]
