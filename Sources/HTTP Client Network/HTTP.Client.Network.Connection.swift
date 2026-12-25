@@ -1,5 +1,6 @@
 #if Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Byte
+    import Clock_Concurrency
     import HTTP
     import HTTP_Client
     import IETF_RFC_768
@@ -72,7 +73,7 @@
         func send(
             _ body: HTTP.Client.Network.Upload,
             timeout: Duration,
-            clock: some Swift.Clock<Duration>
+            clock: some Clock.`Protocol`<Duration>
         ) -> AsyncStream<Bool> {
             let (ended, end) = AsyncStream<Bool>.makeStream()
             upload = Task {
@@ -88,7 +89,7 @@
             return ended
         }
 
-        func sent(_ bytes: [Byte], within timeout: Duration, clock: some Swift.Clock<Duration>) async -> Bool {
+        func sent(_ bytes: [Byte], within timeout: Duration, clock: some Clock.`Protocol`<Duration>) async -> Bool {
             do throws(HTTP.Client.Error) {
                 try await HTTP.Client.Network.within(timeout, clock: clock) { () async throws(HTTP.Client.Error) in
                     try await self.transmit(bytes)

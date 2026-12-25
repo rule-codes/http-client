@@ -1,6 +1,7 @@
 #if Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Byte
     import Cardinal
+    import Clock_Concurrency
     import HTTP
     import HTTP_Client
     import HTTP_Client_Network
@@ -274,7 +275,7 @@
                     return port
                 }
 
-                struct Deadline: Swift.Clock {
+                struct Deadline: Clock.`Protocol` {
                     let asked: AsyncStream<Duration>.Continuation
                     let due: AsyncStream<Void>
                     let now = ContinuousClock.now

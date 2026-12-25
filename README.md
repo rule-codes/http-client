@@ -59,7 +59,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Client.Body.Failure` (typealias)
 - `HTTP.Client.Counter` (class)
 - `HTTP.Client.Error` (enum)
-- `HTTP.Client.Frame` (enum)
 - `HTTP.Client.Reader` (struct)
 - `HTTP.Client.Reader.Element` (typealias)
 - `HTTP.Client.Reader.Failure` (typealias)

@@ -1,5 +1,6 @@
 #if Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Byte
+    public import Clock_Concurrency
     public import HTTP
     public import HTTP_Client
     import IETF_RFC_9110
@@ -11,7 +12,7 @@
 
         public static func network(
             timeout: Duration,
-            clock: some Clock<Duration>
+            clock: some Clock.`Protocol`<Duration>
         ) -> Self {
             let send:
                 @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) ->

@@ -7,7 +7,7 @@
     extension HTTP.Client {
         public static var fetch: Self {
             Self { request throws(HTTP.Client.Error) in
-                let frame = HTTP.Client.Frame.request(request)
+                let frame = HTTP.Message.Frame.request(request)
                 let bytes = await withUnsafeContinuation { (continuation: UnsafeContinuation<[UInt8]?, Never>) in
                     let id = HTTP.Client.Fetch.Pending.add(continuation)
                     frame.withUnsafeBytes { buffer in
@@ -15,7 +15,11 @@
                     }
                 }
                 guard let bytes else { throw .unreachable }
-                return try HTTP.Client.Frame.response(bytes)
+                do throws(HTTP.Message.Frame.Error) {
+                    return try HTTP.Message.Frame.response(bytes)
+                } catch {
+                    throw .malformed
+                }
             }
         }
     }

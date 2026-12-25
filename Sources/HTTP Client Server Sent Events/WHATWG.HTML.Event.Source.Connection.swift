@@ -76,7 +76,14 @@
             _ operation: @escaping @Sendable () async throws(Failure) -> Value
         ) async throws(Failure) -> Value? {
             guard let silence else { return try await operation() }
-            return try await HTTP.Client.within(silence, clock: clock, operation)
+            do throws(Clock.Interruption<Failure>) {
+                return try await clock.within(silence, operation)
+            } catch {
+                switch error {
+                case .expired: return nil
+                case .failed(let error): throw error
+                }
+            }
         }
     }
 #endif

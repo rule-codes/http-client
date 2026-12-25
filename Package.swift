@@ -144,6 +144,7 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Socket"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Socket"])),
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Socket"])),
+                .product(name: "Clock Concurrency", package: "clock", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "Socket", package: "socket", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "Socket Event", package: "socket", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "Either", package: "either", condition: .when(platforms: network, traits: ["Socket"])),
@@ -374,6 +375,7 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Clock Concurrency", package: "clock", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(
                     name: "Socket",
                     package: "socket",

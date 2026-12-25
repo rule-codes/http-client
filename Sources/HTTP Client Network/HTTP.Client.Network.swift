@@ -1,6 +1,7 @@
 #if Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Byte
     import Cardinal
+    import Clock_Concurrency
     import HTTP
     import HTTP_Client
     import IETF_RFC_3986
@@ -112,12 +113,25 @@
 
         static func within<Value: Sendable>(
             _ timeout: Duration,
-            clock: some Clock<Duration>,
+            clock: some Clock.`Protocol`<Duration>,
             after sent: AsyncStream<Bool>? = nil,
             _ operation: @escaping @Sendable () async throws(HTTP.Client.Error) -> Value
         ) async throws(HTTP.Client.Error) -> Value {
-            guard let value = try await HTTP.Client.within(timeout, clock: clock, after: sent, operation) else { throw .unreachable }
-            return value
+            do throws(Clock.Interruption<HTTP.Client.Error>) {
+                guard let sent else { return try await clock.within(timeout, operation) }
+                return try await clock.within(
+                    deadline: {
+                        for await abandoned in sent where abandoned { return .at(clock.now) }
+                        return .at(clock.now.advanced(by: timeout))
+                    },
+                    work: operation
+                )
+            } catch {
+                switch error {
+                case .expired: throw .unreachable
+                case .failed(let error): throw error
+                }
+            }
         }
     }
 
@@ -127,7 +141,7 @@
             at address: IP.Address?,
             limit: Cardinal,
             timeout: Duration,
-            clock: some Clock<Duration>
+            clock: some Clock.`Protocol`<Duration>
         ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
             let limit = Int(clamping: limit)
             let endpoint = try Endpoint(request.target, at: address)

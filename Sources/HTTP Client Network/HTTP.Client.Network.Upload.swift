@@ -1,5 +1,6 @@
 #if Socket && (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android))
     import Byte
+    import Clock_Concurrency
     import HTTP
     import HTTP_Client
     import IETF_RFC_9110
@@ -41,7 +42,7 @@
         @concurrent func run(
             over connection: HTTP.Client.Network.Connection,
             timeout: Duration,
-            clock: some Swift.Clock<Duration>
+            clock: some Clock.`Protocol`<Duration>
         ) async throws(HTTP.Client.Error) {
             var reader = body.makeAsyncIterator()
             var remaining = length
