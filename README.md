@@ -33,6 +33,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 `client.origin(_:)` sends every request to one address. An operation that belongs to another host beside it (`HTTP.Target.Prefix` of `http-router`) goes there by itself: with the origin `https://logs.eu-west-1.amazonaws.com` and the prefix `stream-`, to `https://stream-logs.eu-west-1.amazonaws.com`. What is applied before `origin`, as a signer, sees that host. `origin(_:prefix: .omitted)` leaves the prefix out, for a local stand-in that has one host.
 
+An operation whose host is no beginning before the client's (`HTTP.Target.Host`) names both: the form of the client's host and its own. What the two names in braces share, such as the region, is read from the client's host, so `https://s3.eu-west-1.amazonaws.com` gives `….s3-object-lambda.eu-west-1.amazonaws.com`. A client whose host is not of that form refuses the call, and nothing is sent; `.omitted` sends it to the client's own host.
+
 ## Traits
 
 - `Interface`

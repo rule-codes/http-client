@@ -145,6 +145,36 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.isEmpty)
         }
 
+        @Test(
+            .timeLimit(.minutes(1)),
+            arguments: [
+                ("https://api.eu-1.example.com", "https://123.other.eu-1.example.com/jobs?a=b"),
+                ("https://API.eu-1.Example.com:8443/v1", "https://123.other.eu-1.example.com:8443/jobs?a=b"),
+            ]
+        )
+        func `a host taken from the origin's host keeps what the two share, unless the client leaves it out`(origin: String, sent: String) async throws {
+            let target = "//api.%7Bregion%7D.example.com@123.other.%7Bregion%7D.example.com/jobs?a=b"
+            let origin = try IETF.RFC.`3986`.URI(origin)
+            let (seen, plain) = (Wrappers.Seen(), Wrappers.Seen())
+            try await Wrappers.both(seen.client.origin(origin), Self.reference(target))
+            #expect(seen.all.map(\.target.reference) == [sent, sent])
+            try await Wrappers.both(plain.client.origin(origin, prefix: .omitted), Self.reference(target))
+            let base = try #require(origin.base).value
+            #expect(plain.all.map(\.target.reference) == [base + "/jobs?a=b", base + "/jobs?a=b"])
+        }
+
+        @Test(
+            .timeLimit(.minutes(1)),
+            arguments: ["https://elsewhere.eu-1.example.com", "https://api.eu-1.example.org", "https://api.example.com", "http://127.0.0.1:80"]
+        )
+        func `an origin that is not of the named form takes no host from it`(origin: String) async throws {
+            let seen = Wrappers.Seen()
+            let request = try Self.reference("//api.%7Bregion%7D.example.com@123.other.%7Bregion%7D.example.com/jobs")
+            let client = seen.client.origin(try IETF.RFC.`3986`.URI(origin))
+            await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.send(request) }
+            #expect(seen.all.isEmpty)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))

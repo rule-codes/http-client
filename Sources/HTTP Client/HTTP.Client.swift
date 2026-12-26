@@ -181,9 +181,16 @@ extension HTTP.Client {
             var base = origin
             let reference: String
             if case .resource(let address) = request.target {
-                guard address.scheme == nil, let prefix = address.authority, prefix.userinfo == nil, address.port == nil, address.unheldPort == nil
+                guard address.scheme == nil, let authority = address.authority, address.port == nil, address.unheldPort == nil
                 else { throw .malformed }
-                if case .written = placement { base = try origin.prefixed(by: prefix.host) }
+                if case .written = placement {
+                    base =
+                        if let taken = authority.userinfo {
+                            try origin.moved(to: authority.host, from: taken.description)
+                        } else {
+                            try origin.prefixed(by: authority.host)
+                        }
+                }
                 reference = address.pathAndQuery
             } else {
                 guard case .origin = request.target, let written = request.target.reference else { throw .malformed }
@@ -201,6 +208,37 @@ extension HTTP.Client {
 }
 
 extension IETF.RFC.`3986`.URI {
+    fileprivate func moved(to template: Host, from pattern: String) throws(HTTP.Client.Error) -> Self {
+        guard case .registeredName(let template) = template, case .registeredName(let own)? = host, let scheme, let base
+        else { throw .malformed }
+        let labels = { (text: String) in text.split(separator: ".", omittingEmptySubsequences: false) }
+        let (wanted, given) = (labels(pattern), labels(own))
+        guard wanted.count == given.count else { throw .malformed }
+        var taken: [String: Substring] = [:]
+        for (part, label) in zip(wanted, given) {
+            if part.lowercased().hasPrefix("%7b"), part.lowercased().hasSuffix("%7d"), !label.isEmpty {
+                taken[part.lowercased()] = label
+            } else {
+                guard part.lowercased() == label.lowercased() else { throw .malformed }
+            }
+        }
+        var moved: [Substring] = []
+        for part in labels(template) {
+            guard part.hasPrefix("%") else {
+                moved.append(part)
+                continue
+            }
+            guard let label = taken[part.lowercased()] else { throw .malformed }
+            moved.append(label)
+        }
+        let rest = base.value.dropFirst(scheme.value.count + 3)
+        do throws(IETF.RFC.`3986`.Error) {
+            return try Self("\(scheme.value)://\(moved.joined(separator: "."))\(rest.drop(while: { $0 != ":" && $0 != "/" }))")
+        } catch {
+            throw .malformed
+        }
+    }
+
     fileprivate func prefixed(by prefix: Host) throws(HTTP.Client.Error) -> Self {
         guard case .registeredName? = host, case .registeredName(let prefix) = prefix, let scheme, let base else { throw .malformed }
         do throws(IETF.RFC.`3986`.Error) {
