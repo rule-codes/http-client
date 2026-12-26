@@ -1,6 +1,7 @@
 public import Byte
 public import HTTP
 public import IETF_RFC_3986
+import IETF_RFC_6454
 public import IETF_RFC_6750
 public import IETF_RFC_7617
 public import IETF_RFC_9110
@@ -11,6 +12,10 @@ extension HTTP {
         let sending: @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]>
 
         public let streaming: HTTP.Client.Streaming
+
+        var origins: [IETF.RFC.`6454`.Origin.Triple] = []
+
+        var unprepared: (@Sendable () -> HTTP.Client)? = nil
 
         public init(
             send: @escaping @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]>,
@@ -131,7 +136,7 @@ extension HTTP.Client {
         by prepare: @escaping @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Request<[Byte]>
     ) -> Self {
         let streaming = self.streaming
-        return Self(
+        var client = Self(
             send: { [sending] request throws(HTTP.Client.Error) in
                 try await sending(prepare(request))
             },
@@ -144,6 +149,8 @@ extension HTTP.Client {
                 }
             )
         )
+        client.keep(from: self)
+        return client
     }
 
     public func prepared(
@@ -152,7 +159,7 @@ extension HTTP.Client {
             IETF.RFC.`9110`.Message.Request<[Byte]>
     ) -> Self {
         let streaming = self.streaming
-        return Self(
+        var client = Self(
             send: { [sending] request throws(HTTP.Client.Error) in
                 try await sending(prepare(request, request.content == nil ? .absent : .whole))
             },
@@ -166,15 +173,17 @@ extension HTTP.Client {
                 }
             )
         )
+        client.keep(from: self)
+        return client
     }
 }
 
 extension HTTP.Client {
     public func origin(_ origin: IETF.RFC.`3986`.URI, and others: [IETF.RFC.`3986`.URI] = [], prefix placement: HTTP.Client.Prefix = .written) -> Self {
-        let admitted = others.compactMap(HTTP.Client.Redirect.origin(of:))
-        return prepared { request throws(HTTP.Client.Error) in
+        let own = ([origin] + others).compactMap(HTTP.Client.Redirect.origin(of:))
+        var client = prepared { request throws(HTTP.Client.Error) in
             if case .resource(let address) = request.target, let theirs = HTTP.Client.Redirect.origin(of: address),
-                admitted.contains(theirs)
+                own.contains(theirs)
             {
                 return request
             }
@@ -204,6 +213,31 @@ extension HTTP.Client {
             }
             return request
         }
+        client.origins += own
+        return client
+    }
+}
+
+extension HTTP.Client {
+    public func reaching(_ address: IETF.RFC.`3986`.URI) -> Self {
+        if let theirs = HTTP.Client.Redirect.origin(of: address), origins.contains(theirs) { return self }
+        return unprepared?() ?? self
+    }
+
+    private mutating func keep(from client: Self) {
+        origins = client.origins
+        unprepared = client.unprepared ?? { client }
+    }
+
+    package func wrapped(by wrap: @escaping @Sendable (Self) -> Self) -> Self {
+        var client = wrap(self)
+        client.origins = origins
+        if let inner = unprepared {
+            client.unprepared = { @Sendable () -> Self in wrap(inner()) }
+        } else {
+            client.unprepared = nil
+        }
+        return client
     }
 }
 

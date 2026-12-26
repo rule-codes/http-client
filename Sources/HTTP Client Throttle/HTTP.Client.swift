@@ -21,23 +21,24 @@
                     }
                 }
             }
-            let client = self
-            return Self(
-                send: { request throws(HTTP.Client.Error) in
-                    try await admit()
-                    return try await client.send(request)
-                },
-                streaming: HTTP.Client.Streaming(
+            return wrapped { client in
+                Self(
                     send: { request throws(HTTP.Client.Error) in
                         try await admit()
-                        return try await client.stream(request)
+                        return try await client.send(request)
                     },
-                    upload: { request throws(HTTP.Client.Error) in
-                        try await admit()
-                        return try await client.stream(uploading: request)
-                    }
+                    streaming: HTTP.Client.Streaming(
+                        send: { request throws(HTTP.Client.Error) in
+                            try await admit()
+                            return try await client.stream(request)
+                        },
+                        upload: { request throws(HTTP.Client.Error) in
+                            try await admit()
+                            return try await client.stream(uploading: request)
+                        }
+                    )
                 )
-            )
+            }
         }
 
         public func limited<Timer: Clock.`Protocol`>(
@@ -55,18 +56,19 @@
             clock: Timer
         ) -> Self where Timer.Duration == Swift.Duration {
             let retry = HTTP.Client.Retry(retry: Clock.Retry(limit: limit, backoff: backoff), clock: clock)
-            let client = self
-            return Self(
-                send: { request throws(HTTP.Client.Error) in
-                    try await retry.response(to: request) { request throws(HTTP.Client.Error) in try await client.send(request) }
-                },
-                streaming: HTTP.Client.Streaming(
+            return wrapped { client in
+                Self(
                     send: { request throws(HTTP.Client.Error) in
-                        try await retry.response(to: request) { request throws(HTTP.Client.Error) in try await client.stream(request) }
+                        try await retry.response(to: request) { request throws(HTTP.Client.Error) in try await client.send(request) }
                     },
-                    upload: client.streaming.upload
+                    streaming: HTTP.Client.Streaming(
+                        send: { request throws(HTTP.Client.Error) in
+                            try await retry.response(to: request) { request throws(HTTP.Client.Error) in try await client.stream(request) }
+                        },
+                        upload: client.streaming.upload
+                    )
                 )
-            )
+            }
         }
     }
 #endif

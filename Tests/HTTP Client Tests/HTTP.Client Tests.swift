@@ -2,6 +2,8 @@ import Byte
 import HTTP
 import HTTP_Client
 import HTTP_Client_Fetch
+import IETF_RFC_3986
+import IETF_RFC_6750
 import IETF_RFC_9110
 import Testing
 
@@ -38,6 +40,55 @@ extension HTTP.Client {
             }
 
             #expect(given == chunks)
+        }
+    }
+}
+
+extension HTTP.Client {
+    @Suite struct Reaching {
+        static var echo: HTTP.Client {
+            .answered { request in
+                IETF.RFC.`9110`.Message.Response(
+                    status: 200,
+                    content: ((request.headers[.authorization].first?.description ?? "none") + " " + (request.target.reference ?? ""))
+                        .utf8.map { Byte(bitPattern: $0) }
+                )
+            }
+        }
+
+        static func sent(by client: HTTP.Client, to address: String) async throws -> String {
+            let target = IETF.RFC.`3986`.URI(unchecked: address)
+            let response = try await client.reaching(target).send(IETF.RFC.`9110`.Message.Request(method: .get, target: .resource(target)))
+            return String(decoding: (response.content ?? []).map(\.bitPattern), as: UTF8.self)
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `the key goes to the client's own origin and to no other host`() async throws {
+            let key = try IETF.RFC.`6750`.Bearer(token: "secret")
+            let origin = IETF.RFC.`3986`.URI(unchecked: "https://api.shop.example")
+            let other = IETF.RFC.`3986`.URI(unchecked: "https://files.shop.example")
+            let counter = HTTP.Client.Counter()
+            let clients = [
+                try Self.echo.origin(origin, and: [other]).bearer(key),
+                try Self.echo.bearer(key).origin(origin, and: [other]),
+                counter.counting(try Self.echo.origin(origin, and: [other]).bearer(key)),
+                counter.counting(Self.echo.origin(origin, and: [other])).header(.init(name: .authorization, value: try .init("Bearer secret"))),
+            ]
+            for client in clients {
+                #expect(try await Self.sent(by: client, to: "https://api.shop.example/next") == "Bearer secret https://api.shop.example/next")
+                #expect(try await Self.sent(by: client, to: "https://files.shop.example/a") == "Bearer secret https://files.shop.example/a")
+                for elsewhere in ["https://stream.elsewhere.example/a?s=1", "http://api.shop.example/a", "https://api.shop.example:8443/a"] {
+                    #expect(try await Self.sent(by: client, to: elsewhere) == "none " + elsewhere)
+                }
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `an address of another host that no call was given is still refused`() async throws {
+            let client = Self.echo.origin(IETF.RFC.`3986`.URI(unchecked: "https://api.shop.example"))
+            await #expect(throws: HTTP.Client.Error.self) {
+                _ = try await client.send(
+                    IETF.RFC.`9110`.Message.Request(method: .get, target: .resource(IETF.RFC.`3986`.URI(unchecked: "https://elsewhere.example/a")))
+                )
+            }
         }
     }
 }

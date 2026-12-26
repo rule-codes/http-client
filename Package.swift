@@ -217,6 +217,9 @@ let package = Package(
                 .target(name: "HTTP Client"),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Interface"])),
                 .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["Interface"])),
+                .product(name: "HTTP Router", package: "http-router", condition: .when(traits: ["Interface"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Interface"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Interface"])),
             ]
         ),
         .target(
