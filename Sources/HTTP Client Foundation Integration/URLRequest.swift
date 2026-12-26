@@ -20,7 +20,7 @@
             for field in request.headers where field.name != .host {
                 addValue(field.value.description, forHTTPHeaderField: field.name.description)
             }
-            httpBody = request.content.map { Data($0.map(\.bitPattern)) }
+            httpBody = request.content.map { Data([UInt8](bitPatterns: $0)) }
         }
     }
 
