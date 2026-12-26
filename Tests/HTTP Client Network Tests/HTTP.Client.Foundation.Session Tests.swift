@@ -237,6 +237,18 @@
                 }
             }
 
+            @Test func `an upload whose body ends at once is answered each time, however many are sent`() async throws {
+                try await Self.serve { port in
+                    let client = HTTP.Client.foundation(session: Self.session())
+                    let bodies: [HTTP.Client.Body] = [Self.single(""), HTTP.Client.Body(chunks: [])]
+                    for body in repeatElement(bodies, count: 1000).joined() {
+                        let answer = try await client.stream(uploading: Self.upload("/echo", port: port, body))
+                        #expect(answer.status.code == 200)
+                        #expect(await Local.read(answer.content).bytes.isEmpty)
+                    }
+                }
+            }
+
             @Test func `a refused connection gives its URLError`() async throws {
                 let port = try await Local.unused()
                 let causes = Causes()
