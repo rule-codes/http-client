@@ -32,7 +32,7 @@
 
             static func serve(
                 _ script: @escaping @Sendable (inout Socket.Connection) async -> Void,
-                _ body: (Int) async throws -> Void
+                client body: (Int) async throws -> Void
             ) async throws {
                 let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: .events(on: .shared()))
                 let port = try Local.port(of: listener)
@@ -87,7 +87,7 @@
                     let whole = framed && received.hasSuffix("3\r\none\r\n3\r\ntwo\r\n0\r\n\r\n")
                     await connection.writer.send(Local.chunk(Array((whole ? "whole" : "wrong").utf8)))
                     await connection.writer.send(Local.chunk([]))
-                } _: { port in
+                } client: { port in
                     piece.yield(Self.bytes("one"))
                     let response = try await Self.client.stream(uploading: Self.post(port: port, HTTP.Client.Body(pieces)))
                     var reader = try #require(response.content).makeAsyncIterator()
@@ -108,7 +108,7 @@
                     await connection.writer.send(
                         Array("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\nX-Answered: yes\r\n\r\n".utf8)
                     )
-                } _: { port in
+                } client: { port in
                     let body = HTTP.Client.Body {
                         var rest = ArraySlice([Self.bytes("abc")])
                         return HTTP.Client.Reader(
@@ -132,7 +132,7 @@
                     await Self.read(&connection, into: &received, until: "onetwo")
                     let plain = received.hasSuffix("\r\n\r\nonetwo")
                     await connection.writer.send(Self.ok(plain ? "plain" : "framed"))
-                } _: { port in
+                } client: { port in
                     let response = try await Self.client.stream(
                         uploading: Self.post(
                             port: port,
@@ -151,7 +151,7 @@
                 try await Self.serve { connection in
                     var received = ""
                     await Self.drain(&connection, into: &received)
-                } _: { port in
+                } client: { port in
                     let request = Self.post(
                         port: port,
                         headers: [.init(name: .contentLength, value: .init(unchecked: length))],
@@ -169,7 +169,7 @@
                     var received = ""
                     await Self.drain(&connection, into: &received)
                     record.yield(received)
-                } _: { port in
+                } client: { port in
                     let body = HTTP.Client.Body {
                         var rest = ArraySlice([Self.bytes("part")])
                         return HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in
@@ -196,7 +196,7 @@
                     arrive.yield()
                     await Self.drain(&connection, into: &received)
                     record.yield(received)
-                } _: { port in
+                } client: { port in
                     piece.yield(Self.bytes("part"))
                     let sending = Task { () async -> HTTP.Client.Error? in
                         do throws(HTTP.Client.Error) {
@@ -221,7 +221,7 @@
                     await Self.read(&connection, into: &received, until: "\r\n\r\n")
                     await connection.writer.send(Array("HTTP/1.1 413 Content Too Large\r\nContent-Length: 2\r\n\r\nno".utf8))
                     await Self.drain(&connection, into: &received)
-                } _: { port in
+                } client: { port in
                     let endless = HTTP.Client.Body {
                         HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in
                             Array(repeating: Byte(bitPattern: 0x61), count: 16 * 1024)
@@ -248,7 +248,7 @@
                         await connection.writer.send(block)
                         sent.add(block.count)
                     }
-                } _: { port in
+                } client: { port in
                     let response = try await HTTP.Client.Streaming.network(timeout: .seconds(10))
                         .send(Local.get(port: port, path: "/"))
                     var reader = try #require(response.content).makeAsyncIterator()

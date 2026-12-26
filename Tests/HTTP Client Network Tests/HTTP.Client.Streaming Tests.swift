@@ -20,7 +20,7 @@
                 await HTTP.Client.Network.Upload.read(&connection, into: &received, until: "\r\n0\r\n\r\n")
                 record.yield(received)
                 await connection.writer.send(HTTP.Client.Network.Upload.ok("ok"))
-            } _: { port in
+            } client: { port in
                 let response = try await Self.client.stream(
                     uploading: HTTP.Client.Network.Upload.post(port: port, HTTP.Client.Body(chunks: pieces.map(HTTP.Client.Network.Upload.bytes)))
                 )
@@ -39,7 +39,7 @@
             try await HTTP.Client.Network.Upload.serve { connection in
                 var received = ""
                 await HTTP.Client.Network.Upload.drain(&connection, into: &received)
-            } _: { port in
+            } client: { port in
                 let body = HTTP.Client.Body {
                     var rest = ArraySlice([HTTP.Client.Network.Upload.bytes("part")])
                     return HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in
@@ -66,7 +66,7 @@
                     await connection.writer.send(block)
                     sent.add(block.count)
                 }
-            } _: { port in
+            } client: { port in
                 let response = try await Self.client.stream(HTTP.Client.Network.Integration.Local.get(port: port, path: "/"))
                 var reader = try #require(response.content).makeAsyncIterator()
                 #expect(try await reader.next() != nil)
