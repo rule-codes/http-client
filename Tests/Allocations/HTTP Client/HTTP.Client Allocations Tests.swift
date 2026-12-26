@@ -57,7 +57,7 @@
             Self.record("HTTP.Client.header(_:)", expected: 4) {
                 Benchmark.consume(Self.client.header(Self.field))
             }
-            Self.record("HTTP.Client.origin(_:and:)", expected: 4) {
+            Self.record("HTTP.Client.origin(_:and:prefix:)", expected: 4) {
                 Benchmark.consume(Self.client.origin(origin))
             }
             let token = try IETF.RFC.`6750`.Bearer(token: "token")

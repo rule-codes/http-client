@@ -112,6 +112,39 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.count == 2)
         }
 
+        static func reference(_ target: String) throws -> Wrappers.Request {
+            var request = Wrappers.get("/")
+            request.target = .resource(try IETF.RFC.`3986`.URI(target))
+            return request
+        }
+
+        @Test(
+            .timeLimit(.minutes(1)),
+            arguments: [
+                ("https://api.example.com", "//stream-/tail?from=a%20b", "https://stream-api.example.com/tail?from=a%20b"),
+                ("https://api.example.com:8443/v1", "//123./jobs", "https://123.api.example.com:8443/jobs"),
+                ("http://localhost:4566", "//123./", "http://123.localhost:4566/"),
+            ]
+        )
+        func `the beginning of a host goes before the origin's host, unless the client leaves it out`(origin: String, target: String, sent: String) async throws {
+            let origin = try IETF.RFC.`3986`.URI(origin)
+            let (seen, plain) = (Wrappers.Seen(), Wrappers.Seen())
+            try await Wrappers.both(seen.client.origin(origin), Self.reference(target))
+            #expect(seen.all.map(\.target.reference) == [sent, sent])
+            try await Wrappers.both(plain.client.origin(origin, prefix: .omitted), Self.reference(target))
+            let base = try #require(origin.base).value
+            #expect(plain.all.map(\.target.reference).allSatisfy { $0 == base + target.dropFirst(2).drop { $0 != "/" } })
+            #expect(plain.all.count == 2)
+        }
+
+        @Test(.timeLimit(.minutes(1)), arguments: [("http://127.0.0.1:80", "//stream-/a"), ("https://a.example", "//b@c-/a"), ("https://a.example", "//c-:80/a")])
+        func `a beginning that makes no host with the origin is refused`(origin: String, target: String) async throws {
+            let seen = Wrappers.Seen()
+            let (client, request) = (seen.client.origin(try IETF.RFC.`3986`.URI(origin)), try Self.reference(target))
+            await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.send(request) }
+            #expect(seen.all.isEmpty)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))

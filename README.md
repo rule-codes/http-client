@@ -31,6 +31,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP Client Sitemap` (library)
 - `HTTP Client Throttle` (library)
 
+`client.origin(_:)` sends every request to one address. An operation that belongs to another host beside it (`HTTP.Target.Prefix` of `http-router`) goes there by itself: with the origin `https://logs.eu-west-1.amazonaws.com` and the prefix `stream-`, to `https://stream-logs.eu-west-1.amazonaws.com`. What is applied before `origin`, as a signer, sees that host. `origin(_:prefix: .omitted)` leaves the prefix out, for a local stand-in that has one host.
+
 ## Traits
 
 - `Interface`
@@ -59,6 +61,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Client.Body.Failure` (typealias)
 - `HTTP.Client.Counter` (class)
 - `HTTP.Client.Error` (enum)
+- `HTTP.Client.Prefix` (enum)
 - `HTTP.Client.Reader` (struct)
 - `HTTP.Client.Reader.Element` (typealias)
 - `HTTP.Client.Reader.Failure` (typealias)

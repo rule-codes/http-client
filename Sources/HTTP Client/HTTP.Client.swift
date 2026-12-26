@@ -170,7 +170,7 @@ extension HTTP.Client {
 }
 
 extension HTTP.Client {
-    public func origin(_ origin: IETF.RFC.`3986`.URI, and others: [IETF.RFC.`3986`.URI] = []) -> Self {
+    public func origin(_ origin: IETF.RFC.`3986`.URI, and others: [IETF.RFC.`3986`.URI] = [], prefix placement: HTTP.Client.Prefix = .written) -> Self {
         let admitted = others.compactMap(HTTP.Client.Redirect.origin(of:))
         return prepared { request throws(HTTP.Client.Error) in
             if case .resource(let address) = request.target, let theirs = HTTP.Client.Redirect.origin(of: address),
@@ -178,14 +178,35 @@ extension HTTP.Client {
             {
                 return request
             }
-            guard case .origin = request.target, let reference = request.target.reference else { throw .malformed }
+            var base = origin
+            let reference: String
+            if case .resource(let address) = request.target {
+                guard address.scheme == nil, let prefix = address.authority, prefix.userinfo == nil, address.port == nil, address.unheldPort == nil
+                else { throw .malformed }
+                if case .written = placement { base = try origin.prefixed(by: prefix.host) }
+                reference = address.pathAndQuery
+            } else {
+                guard case .origin = request.target, let written = request.target.reference else { throw .malformed }
+                reference = written
+            }
             var request = request
             do {
-                request.target = .resource(try origin.resolve(reference))
+                request.target = .resource(try base.resolve(reference))
             } catch {
                 throw .malformed
             }
             return request
+        }
+    }
+}
+
+extension IETF.RFC.`3986`.URI {
+    fileprivate func prefixed(by prefix: Host) throws(HTTP.Client.Error) -> Self {
+        guard case .registeredName? = host, case .registeredName(let prefix) = prefix, let scheme, let base else { throw .malformed }
+        do throws(IETF.RFC.`3986`.Error) {
+            return try Self("\(scheme.value)://\(prefix)\(base.value.dropFirst(scheme.value.count + 3))")
+        } catch {
+            throw .malformed
         }
     }
 }
