@@ -91,22 +91,15 @@
                 completionHandler(nil)
                 return
             }
-            let pump = HTTP.Client.Pump()
-            // SAFETY: the stream holds its delegate unowned; the task below holds the pump and clears it first.
-            unsafe output.delegate = pump
-            CFWriteStreamSetDispatchQueue(output as CFWriteStream, DispatchQueue(label: "codes.rule.http-client.upload"))
-            output.open()
-            // SAFETY: after `open`, only this task touches the stream.
-            nonisolated(unsafe) let sink = output
+            let pump = HTTP.Client.Pump(output)
+            pump.open()
             let written = Task {
                 do throws(HTTP.Client.Error) {
-                    try await unsafe pump.write(upload, into: sink)
+                    try await pump.write(upload)
                 } catch {
                     if !Task.isCancelled { self.abandon(error, because: error) }
                 }
-                unsafe sink.delegate = nil
-                unsafe sink.close()
-                withExtendedLifetime(pump) {}
+                pump.close()
             }
             writing.withLock { $0.task = written }
             completionHandler(input)
@@ -132,7 +125,7 @@
         }
 
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-            buffer.append(data.map(Byte.init(bitPattern:)))
+            buffer.append([Byte](bitPatterns: data))
         }
 
         func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Swift.Error)?) {

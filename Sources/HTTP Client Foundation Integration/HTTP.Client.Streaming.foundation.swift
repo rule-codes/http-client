@@ -31,7 +31,7 @@
                             var reader = body.makeAsyncIterator()
                             var content = Data()
                             while let piece = try await reader.next() {
-                                content.append(contentsOf: piece.map(\.bitPattern))
+                                content.append(contentsOf: [UInt8](bitPatterns: piece))
                             }
                             guard await reader.trailers().isEmpty else { throw .malformed }
                             sent.httpBody = content
@@ -77,7 +77,7 @@
                 }
                 if let error = completed?.2 { failing((error as? URLError) ?? error) }
                 guard let completed, completed.2 == nil, let response = completed.1 else { throw .unreachable }
-                let content: [Byte] = completed.0.map { $0.map(Byte.init(bitPattern:)) } ?? []
+                let content: [Byte] = completed.0.map { [Byte](bitPatterns: $0) } ?? []
                 let body = HTTP.Client.Body(iteration: .multiple, length: Cardinal(expected: response.expectedContentLength)) {
                     var rest = content.isEmpty ? nil : Optional(content)
                     return HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in
