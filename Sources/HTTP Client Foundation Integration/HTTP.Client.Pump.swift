@@ -27,17 +27,14 @@
             var reader = body.makeAsyncIterator()
             var ready = space.makeAsyncIterator()
             while let piece = try await reader.next() {
-                let data = Data(piece.map(\.bitPattern))
+                let bytes = piece.map(\.bitPattern)
                 var offset = 0
-                while offset < data.count {
+                while offset < bytes.count {
                     guard await ready.next(isolation: #isolation) != nil, !Task.isCancelled else { return }
-                    let count = unsafe data.withUnsafeBytes { buffer in
-                        guard let base = buffer.baseAddress else { return 0 }
-                        return unsafe output.write(
-                            // SAFETY: `offset` stays below the buffer's count.
-                            base.advanced(by: offset).assumingMemoryBound(to: UInt8.self),
-                            maxLength: buffer.count - offset
-                        )
+                    let count = bytes[offset...].withUnsafeBufferPointer { unwritten in
+                        guard let base = unwritten.baseAddress else { return 0 }
+                        // SAFETY: the stream reads at most `maxLength` bytes, during the call only.
+                        return unsafe output.write(base, maxLength: unwritten.count)
                     }
                     guard count > 0 else { return }
                     offset += count
