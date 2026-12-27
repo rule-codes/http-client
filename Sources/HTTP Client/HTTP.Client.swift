@@ -105,6 +105,16 @@ extension HTTP.Client {
         try authorized(by: token.authorizationHeaderValue())
     }
 
+    public func bearer(token: String) throws(IETF.RFC.`9110`.Field.Error) -> Self {
+        let credential: IETF.RFC.`6750`.Bearer
+        do throws(IETF.RFC.`6750`.Bearer.Error) {
+            credential = try IETF.RFC.`6750`.Bearer(token: token)
+        } catch {
+            throw .invalidFieldValue(value: "", reason: error.description)
+        }
+        return try bearer(credential)
+    }
+
     public func basic(_ credentials: IETF.RFC.`7617`.Basic) throws(IETF.RFC.`9110`.Field.Error) -> Self {
         try authorized(by: credentials.authorizationHeaderValue())
     }

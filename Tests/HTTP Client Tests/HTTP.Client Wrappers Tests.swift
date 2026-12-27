@@ -194,6 +194,13 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.map { $0.headers[.authorization].map(\.text) } == [["Bearer t0ken"], ["Bearer t0ken"]])
         }
 
+        @Test(.timeLimit(.minutes(1))) func `a client given a token as text sends it as a bearer token, and refuses one that is none`() async throws {
+            let seen = Wrappers.Seen()
+            try await Wrappers.both(try seen.client.bearer(token: "t0ken"), Wrappers.get("/a"))
+            #expect(seen.all.map { $0.headers[.authorization].map(\.text) } == [["Bearer t0ken"], ["Bearer t0ken"]])
+            #expect(throws: IETF.RFC.`9110`.Field.Error.self) { _ = try seen.client.bearer(token: "a\r\nb") }
+        }
+
         @Test(.timeLimit(.minutes(1))) func `a client with Basic credentials sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.basic(IETF.RFC.`7617`.Basic(userID: "api", password: "key-secret"))
