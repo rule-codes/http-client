@@ -15,6 +15,7 @@
         static let client = HTTP.Client.answered { _ in IETF.RFC.`9110`.Message.Response<[Byte]>(status: .ok) }
 
         // CEILING: A paced client holds the closures it sends over, one of them for uploading a body.
+        // The wrapping is a closure too, so that the client as it was can be wrapped again for another host.
         @Test
         func `paced clients`() throws {
             let limits = [try Throttle(2, per: .seconds(1))]
@@ -23,13 +24,13 @@
             Self.record("HTTP.Client.Whole.init()", expected: 0) {
                 Benchmark.consume(HTTP.Client.Whole())
             }
-            Self.record("HTTP.Client.limited(by:for:)", expected: 4) {
+            Self.record("HTTP.Client.limited(by:for:)", expected: 5) {
                 Benchmark.consume(Self.client.limited(by: limiter, for: 1))
             }
-            Self.record("HTTP.Client.limited(to:clock:)", expected: 5) {
+            Self.record("HTTP.Client.limited(to:clock:)", expected: 6) {
                 Benchmark.consume(Self.client.limited(to: limits, clock: ContinuousClock()))
             }
-            Self.record("HTTP.Client.retrying(limit:backoff:clock:)", expected: 2) {
+            Self.record("HTTP.Client.retrying(limit:backoff:clock:)", expected: 3) {
                 Benchmark.consume(Self.client.retrying(limit: Cardinal(2), backoff: backoff, clock: ContinuousClock()))
             }
         }

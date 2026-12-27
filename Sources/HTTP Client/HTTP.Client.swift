@@ -240,7 +240,7 @@ extension HTTP.Client {
 
     private mutating func keep(from client: Self) {
         origins = client.origins
-        unprepared = client.unprepared ?? { client }
+        unprepared = if let first = client.unprepared { first } else { { client } }
     }
 
     package func wrapped(by wrap: @escaping @Sendable (Self) -> Self) -> Self {

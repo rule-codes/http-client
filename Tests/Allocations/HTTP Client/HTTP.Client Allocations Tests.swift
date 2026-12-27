@@ -23,6 +23,7 @@
 
         // CEILING: A client holds closures, and a streaming holds two: the one that sends and the one that uploads
         // a body. A wrapper holds what it adds to every request in the closures of the client it returns.
+        // It also holds the client as it was, for an address of another host, and `origin` the origins it answers for.
         @Test
         func `building clients`() throws {
             let origin = try IETF.RFC.`3986`.URI("https://example.com/")
@@ -48,21 +49,24 @@
                     HTTP.Client.Streaming.answered { _ in IETF.RFC.`9110`.Message.Response<HTTP.Client.Body>(status: .ok) }
                 )
             }
-            Self.record("HTTP.Client.prepared(by:)", expected: 3) {
+            Self.record("HTTP.Client.prepared(by:)", expected: 4) {
                 Benchmark.consume(Self.client.prepared { $0 })
             }
-            Self.record("HTTP.Client.prepared(knowing:)", expected: 3) {
+            Self.record("HTTP.Client.prepared(knowing:)", expected: 4) {
                 Benchmark.consume(Self.client.prepared(knowing: { request, _ in request }))
             }
-            Self.record("HTTP.Client.header(_:)", expected: 4) {
+            Self.record("HTTP.Client.header(_:)", expected: 5) {
                 Benchmark.consume(Self.client.header(Self.field))
             }
-            Self.record("HTTP.Client.origin(_:and:prefix:)", expected: 4) {
+            Self.record("HTTP.Client.origin(_:and:prefix:)", expected: 7) {
                 Benchmark.consume(Self.client.origin(origin))
             }
             let token = try IETF.RFC.`6750`.Bearer(token: "token")
-            Self.record("HTTP.Client.bearer(_:)", expected: 4) {
+            Self.record("HTTP.Client.bearer(_:)", expected: 5) {
                 do { Benchmark.consume(try Self.client.bearer(token)) } catch {}
+            }
+            Self.record("HTTP.Client.bearer(token:)", expected: 5) {
+                do { Benchmark.consume(try Self.client.bearer(token: "token")) } catch {}
             }
         }
 
@@ -122,7 +126,7 @@
             Self.record("HTTP.Client.Counter.counting(_:)", expected: 3) {
                 Benchmark.consume(Self.counter.counting(Self.client))
             }
-            Self.record("HTTP.Client.basic(_:)", expected: 6) {
+            Self.record("HTTP.Client.basic(_:)", expected: 7) {
                 do { Benchmark.consume(try Self.client.basic(credentials)) } catch {}
             }
         }
