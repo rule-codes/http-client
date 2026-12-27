@@ -127,6 +127,21 @@
                 await #expect(throws: Depot.Failure.offline) { _ = try await events.next() }
             }
 
+            @Test(.timeLimit(.minutes(1))) func `a request addressed to another origin goes without the client's key`() async throws {
+                let seen = Seen()
+                let client = try HTTP.Client.answered { request in
+                    seen.requests.withLock { $0.append(request) }
+                    return IETF.RFC.`9110`.Message.Response(status: .ok)
+                }
+                .origin(try IETF.RFC.`3986`.URI("https://depot.example.com"))
+                .bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))
+                let elsewhere = HTTP.Router.Request(method: .get, target: .resource(try IETF.RFC.`3986`.URI("https://elsewhere.example.org/a")))
+                _ = try await client.addressed(elsewhere).send(elsewhere)
+                let own = HTTP.Router.Request(method: .get, target: .init(unchecked: "/a"))
+                _ = try await client.addressed(own).send(own)
+                #expect(seen.all.map { $0.headers[.authorization].map(\.text) } == [[], ["Bearer t0ken"]])
+            }
+
             @Test(.timeLimit(.minutes(1))) func `the wrappers apply to an interface: origin and bearer token reach the answering function`() async throws {
                 let seen = Seen()
                 let implementation = Depot.API.holding(Self.stored)

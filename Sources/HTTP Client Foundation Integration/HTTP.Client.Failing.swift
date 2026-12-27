@@ -20,9 +20,11 @@ extension HTTP.Client.Failing {
         report(cause)
     }
 
-    func silence() {
-        _ = first()
-    }
+    #if canImport(Darwin)
+        func silence() {
+            _ = first()
+        }
+    #endif
 
     private func first() -> Bool {
         spent.withLock { spent in

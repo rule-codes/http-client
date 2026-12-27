@@ -22,7 +22,7 @@
         var next: URLRequest? { approved.withLock { $0 } }
     }
 
-    extension HTTP.Client.Redirecting: URLSessionDataDelegate {
+    extension HTTP.Client.Redirecting: URLSessionTaskDelegate {
         func urlSession(
             _ session: URLSession,
             task: URLSessionTask,
@@ -68,17 +68,5 @@
             delegate.urlSession(session, task: task, didReceive: challenge, completionHandler: completionHandler)
         }
 
-        func urlSession(
-            _ session: URLSession,
-            dataTask: URLSessionDataTask,
-            willCacheResponse proposedResponse: CachedURLResponse,
-            completionHandler: @escaping @Sendable (CachedURLResponse?) -> Void
-        ) {
-            guard let delegate = session.delegate as? any URLSessionDataDelegate else {
-                completionHandler(proposedResponse)
-                return
-            }
-            delegate.urlSession(session, dataTask: dataTask, willCacheResponse: proposedResponse, completionHandler: completionHandler)
-        }
     }
 #endif

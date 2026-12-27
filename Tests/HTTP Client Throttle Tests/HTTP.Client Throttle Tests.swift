@@ -81,6 +81,17 @@
                 #expect(server.count == 3)
             }
 
+            @Test(.timeLimit(.minutes(1))) func `an upload under a rate is admitted before it is sent`() async throws {
+                let server = Paced.Server([Paced.ok])
+                let client = server.client.limited(to: [try Throttle(1, per: .seconds(1))], clock: Clock.Test())
+                let request = IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>(
+                    method: .put,
+                    target: IETF.RFC.`9110`.Target(unchecked: "/a")
+                )
+                #expect(try await client.stream(uploading: request).status == .ok)
+                #expect(server.count == 1)
+            }
+
             @Test(.timeLimit(.minutes(1))) func `a request that waits for the rate and is cancelled fails as interrupted and is not sent`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.ok])

@@ -45,6 +45,21 @@
                 }
             }
 
+            final class Decider: NSObject, URLSessionTaskDelegate, Sendable {
+                // SAFETY: a lock, because delegate callbacks cannot await; each access counts or reads.
+                let challenged = Mutex(0)
+
+                func urlSession(
+                    _ session: URLSession,
+                    task: URLSessionTask,
+                    didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+                ) {
+                    challenged.withLock { $0 += 1 }
+                    completionHandler(.performDefaultHandling, nil)
+                }
+            }
+
             static func respond(to request: Swift.String) -> [UInt8]? {
                 let path = request.split(separator: " " as Character).dropFirst().first.map { Swift.String($0) } ?? ""
                 let sent = request.range(of: "\r\n\r\n").map { Swift.String(request[$0.upperBound...]) } ?? ""
@@ -60,6 +75,12 @@
                 case "/redirect":
                     return Array(
                         "HTTP/1.1 307 Temporary Redirect\r\nConnection: close\r\nLocation: /echo\r\nContent-Length: 0\r\n\r\n".utf8
+                    )
+
+                case "/challenge":
+                    return Array(
+                        ("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nWWW-Authenticate: Basic realm=\"here\"\r\n"
+                            + "Content-Length: 0\r\n\r\n").utf8
                     )
 
                 case "/chunked":
@@ -246,6 +267,30 @@
                         #expect(answer.status.code == 200)
                         #expect(await Local.read(answer.content).bytes.isEmpty)
                     }
+                }
+            }
+
+            @Test func `a challenge is the session's delegate's to decide, else the session's own`() async throws {
+                try await Self.serve { port in
+                    let asked = Self.request("/challenge", port: port)
+                    let decider = Decider()
+                    for delegate in [decider, nil] {
+                        let client = HTTP.Client.foundation(session: Self.session(delegate: delegate))
+                        let status = try await client.send(asked).status.code
+                        #expect(status == 401)
+                    }
+                    #expect(decider.challenged.withLock { $0 } > 0)
+                }
+            }
+
+            @Test func `a client told of no one to report to still fails a refused connection as unreachable`() async throws {
+                let port = try await Local.unused()
+                let asked = Self.request("/echo", port: port)
+                await #expect(throws: HTTP.Client.Error.unreachable) {
+                    _ = try await HTTP.Client.foundation(session: Self.session()).send(asked)
+                }
+                await #expect(throws: HTTP.Client.Error.unreachable) {
+                    _ = try await HTTP.Client(streaming: .foundation(session: Self.session())).stream(asked)
                 }
             }
 

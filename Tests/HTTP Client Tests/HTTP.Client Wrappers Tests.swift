@@ -112,6 +112,17 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.count == 2)
         }
 
+        @Test(.timeLimit(.minutes(1))) func `an upload of a prepared client sends the content its preparation gave`() async throws {
+            let seen = Wrappers.Seen()
+            let client = seen.client.prepared { request throws(HTTP.Client.Error) in
+                var request = request
+                request.content = Wrappers.Seen.bytes("given")
+                return request
+            }
+            _ = try await client.stream(uploading: Wrappers.upload(nil))
+            #expect(seen.all.map(\.content) == [Wrappers.Seen.bytes("given")])
+        }
+
         static func reference(_ target: String) throws -> Wrappers.Request {
             var request = Wrappers.get("/")
             request.target = .resource(try IETF.RFC.`3986`.URI(target))

@@ -235,6 +235,38 @@
                 }
             }
 
+            @Test func `a reader cancelled as the answer ends does not wait for the body being sent`() async throws {
+                let (pieces, piece) = AsyncStream<[Byte]>.makeStream()
+                defer { piece.finish() }
+                try await Self.serve { connection in
+                    var received = ""
+                    await Self.read(&connection, into: &received, until: "\r\n\r\n")
+                    await connection.writer.send(Self.ok("ok"))
+                    await Self.drain(&connection, into: &received)
+                } client: { port in
+                    let response = try await Self.client.stream(uploading: Self.post(port: port, HTTP.Client.Body(pieces)))
+                    let content = try #require(response.content)
+                    let (first, read) = AsyncStream<Void>.makeStream()
+                    let (held, hold) = AsyncStream<Void>.makeStream()
+                    defer { hold.finish() }
+                    let reading = Task { () async -> HTTP.Client.Error? in
+                        do throws(HTTP.Client.Error) {
+                            var reader = content.makeAsyncIterator()
+                            _ = try await reader.next()
+                            read.yield()
+                            for await _ in held {}
+                            _ = try await reader.next()
+                            return nil
+                        } catch {
+                            return error
+                        }
+                    }
+                    for await _ in first { break }
+                    reading.cancel()
+                    #expect(await reading.value == .interrupted)
+                }
+            }
+
             @Test func `an answer that is not read holds the server back`() async throws {
                 let total = 64 * 1024 * 1024
                 let sent = Sent()
