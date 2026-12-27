@@ -75,6 +75,16 @@
             #expect(causes.all.first as? HTTP.Client.Error == .interrupted)
         }
 
+        @Test func `a session that was invalidated cannot send`() async {
+            await #expect(processExitsWith: .failure) {
+                let session = URLSession(configuration: .ephemeral)
+                session.invalidateAndCancel()
+                do throws(HTTP.Client.Error) {
+                    _ = try await HTTP.Client.foundation(session: session).send(Self.get("http://127.0.0.1:1/"))
+                } catch {}
+            }
+        }
+
         @Test func `a body read in a cancelled task is interrupted, and the cancellation is told`() async throws {
             let causes = Causes()
             let body = try #require(try await Self.client(causes).stream(Self.get("/ok")).content)

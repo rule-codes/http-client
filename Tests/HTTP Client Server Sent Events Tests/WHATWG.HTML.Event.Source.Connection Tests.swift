@@ -11,6 +11,23 @@
     import WHATWG_HTML
     import WHATWG_HTML_Server_Sent_Events
 
+    private struct Ending: Clock.`Protocol` {
+        struct Instant: InstantProtocol {
+            let offset: Swift.Duration
+
+            func advanced(by duration: Swift.Duration) -> Self { Self(offset: offset + duration) }
+
+            func duration(to other: Self) -> Swift.Duration { other.offset - offset }
+
+            static func < (lhs: Self, rhs: Self) -> Bool { lhs.offset < rhs.offset }
+        }
+
+        let now = Instant(offset: Swift.Duration(attoseconds: .max) - .seconds(1))
+        let minimumResolution = Swift.Duration.zero
+
+        func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws { throw CancellationError() }
+    }
+
     @Suite(.timeLimit(.minutes(1))) struct `WHATWG.HTML.Event.Source.Connection Tests` {}
 
     extension `WHATWG.HTML.Event.Source.Connection Tests` {
@@ -336,6 +353,23 @@
             let server = Server([Self.answer(broken), Self.gone])
             let connection = Connection(over: server.client, Self.request, pause: Self.steady, silence: HTTP.Client.century, clock: Clock.Immediate())
             #expect(try await Self.updates(connection).last == .reconnecting(after: .seconds(3), because: .failed(.interrupted)))
+        }
+
+        private static func reconnected(after time: Duration) async throws -> [Connection.Update] {
+            let source = Source(reconnectionTime: time)
+            var iterator = Connection(over: Server([stream()]).client, request, from: source, pause: steady, clock: Ending()).makeAsyncIterator()
+            var updates: [Connection.Update] = []
+            do throws(Connection.Error) {
+                while let update = try await iterator.next() { updates.append(update) }
+            } catch {
+                #expect(error == .cancelled)
+            }
+            return updates
+        }
+
+        @Test func `a pause may end at the last instant of its clock, and no later`() async throws {
+            #expect(try await Self.reconnected(after: .seconds(1)).last == .reconnecting(after: .seconds(1), because: .ended))
+            await #expect(processExitsWith: .failure) { _ = try await Self.reconnected(after: .seconds(1) + Swift.Duration(attoseconds: 1)) }
         }
 
         @Test func `an event stream without content has ended`() async throws {

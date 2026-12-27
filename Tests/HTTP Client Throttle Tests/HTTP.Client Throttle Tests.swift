@@ -11,6 +11,23 @@
     import Synchronization
     import Testing
 
+    private struct Ending: Clock.`Protocol` {
+        struct Instant: InstantProtocol {
+            let offset: Swift.Duration
+
+            func advanced(by duration: Swift.Duration) -> Self { Self(offset: offset + duration) }
+
+            func duration(to other: Self) -> Swift.Duration { other.offset - offset }
+
+            static func < (lhs: Self, rhs: Self) -> Bool { lhs.offset < rhs.offset }
+        }
+
+        let now = Instant(offset: Swift.Duration(attoseconds: .max) - .seconds(1))
+        let minimumResolution = Swift.Duration.zero
+
+        func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws { throw CancellationError() }
+    }
+
     extension HTTP.Client {
         @Suite struct Paced {}
     }
@@ -225,6 +242,27 @@
                 task.cancel()
                 await #expect(throws: HTTP.Client.Error.interrupted) { _ = try await task.value }
                 #expect(server.count == 1)
+            }
+
+            private static func waited(_ pause: Swift.Duration, limited: Bool) async throws -> HTTP.Client.Error? {
+                let server = Paced.Server([Paced.busy]).client
+                let client =
+                    limited
+                    ? server.limited(to: [try Throttle(1, per: pause)], clock: Ending())
+                    : server.retrying(limit: 1, backoff: try Throttle.Backoff(first: pause, ceiling: pause), clock: Ending())
+                do throws(HTTP.Client.Error) {
+                    for _ in 0..<2 { _ = try await client.send(Paced.request(.get)) }
+                    return nil
+                } catch {
+                    return error
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `a wait for a retry or a rate may end at the last instant of its clock, and no later`() async throws {
+                #expect(try await Self.waited(.seconds(1), limited: false) == .interrupted)
+                #expect(try await Self.waited(.seconds(1), limited: true) == .interrupted)
+                await #expect(processExitsWith: .failure) { _ = try await Self.waited(.seconds(1) + Swift.Duration(attoseconds: 1), limited: false) }
+                await #expect(processExitsWith: .failure) { _ = try await Self.waited(.seconds(1) + Swift.Duration(attoseconds: 1), limited: true) }
             }
 
             @Test(.timeLimit(.minutes(1))) func `an error of the client is not retried`() async throws {

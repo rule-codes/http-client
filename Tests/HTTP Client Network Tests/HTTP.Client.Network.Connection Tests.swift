@@ -11,6 +11,23 @@
 
     private typealias Network = HTTP.Client.HTTP_Client_Network::Network
 
+    private struct Ending: Clock.`Protocol` {
+        struct Instant: InstantProtocol {
+            let offset: Swift.Duration
+
+            func advanced(by duration: Swift.Duration) -> Self { Self(offset: offset + duration) }
+
+            func duration(to other: Self) -> Swift.Duration { other.offset - offset }
+
+            static func < (lhs: Self, rhs: Self) -> Bool { lhs.offset < rhs.offset }
+        }
+
+        let now = Instant(offset: Swift.Duration(attoseconds: .max) - .seconds(1))
+        let minimumResolution = Swift.Duration.zero
+
+        func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws { throw CancellationError() }
+    }
+
     @Suite(.timeLimit(.minutes(1))) struct `HTTP.Client.Network.Connection Tests` {
         typealias Local = HTTP.Client.HTTP_Client_Network_Tests::Network.Integration.Local
 
@@ -34,6 +51,15 @@
                 }
             }
             return Network.Upload(body: body, trailers: [], length: nil)
+        }
+
+        private static func wait(_ timeout: Duration) async throws(HTTP.Client.Error) -> Int {
+            try await Network.within(timeout, clock: Ending()) { () async throws(HTTP.Client.Error) in 1 }
+        }
+
+        @Test func `a timeout may end at the last instant of its clock, and no later`() async throws {
+            #expect(try await Self.wait(.seconds(1)) == 1)
+            await #expect(processExitsWith: .failure) { _ = try await Self.wait(.seconds(1) + Swift.Duration(attoseconds: 1)) }
         }
 
         @Test func `after the end of its body a connection gives nothing more and sends nothing more`() async throws {
