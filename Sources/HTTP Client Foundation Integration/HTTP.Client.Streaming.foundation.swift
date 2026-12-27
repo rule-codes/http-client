@@ -28,13 +28,9 @@
                     let failing = HTTP.Client.Failing(failed)
                     if let body = request.content {
                         do throws(HTTP.Client.Error) {
-                            var reader = body.makeAsyncIterator()
-                            var content = Data()
-                            while let piece = try await reader.next() {
-                                content.append(contentsOf: [UInt8](bitPatterns: piece))
-                            }
-                            guard await reader.trailers().isEmpty else { throw .malformed }
-                            sent.httpBody = content
+                            let (content, trailers) = try await body.whole()
+                            guard trailers.isEmpty else { throw .malformed }
+                            sent.hold(content)
                         } catch {
                             failing(error)
                             throw error
@@ -57,7 +53,6 @@
                 let (results, result) = AsyncStream<(Data?, URLResponse?, (any Swift.Error)?)>.makeStream()
                 let task = session.dataTask(with: request) { data, response, error in
                     result.yield((data, response, error))
-                    result.finish()
                 }
                 if redirects == .client || request.httpBody != nil { task.delegate = redirecting }
                 task.resume()
@@ -77,9 +72,9 @@
                 }
                 if let error = completed?.2 { failing((error as? URLError) ?? error) }
                 guard let completed, completed.2 == nil, let response = completed.1 else { throw .unreachable }
-                let content: [Byte] = completed.0.map { [Byte](bitPatterns: $0) } ?? []
+                let content = completed.0.map { [Byte](bitPatterns: $0) }
                 let body = HTTP.Client.Body(iteration: .multiple, length: Cardinal(expected: response.expectedContentLength)) {
-                    var rest = content.isEmpty ? nil : Optional(content)
+                    var rest = content.flatMap { $0.isEmpty ? nil : $0 }
                     return HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in
                         if Task.isCancelled {
                             failing(CancellationError())

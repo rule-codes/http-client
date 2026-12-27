@@ -92,6 +92,23 @@
                 #expect(server.count == 1)
             }
 
+            @Test(.timeLimit(.minutes(1))) func `a streamed request and an upload wait for the rate as a whole request does`() async throws {
+                let clock = Clock.Test()
+                let server = Paced.Server([Paced.ok])
+                let client = server.client.limited(to: [try Throttle(1, per: .seconds(1))], clock: clock)
+                let upload = IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>(method: .put, target: IETF.RFC.`9110`.Target(unchecked: "/a"))
+                _ = try await client.send(Paced.request(.get))
+                let streamed = Task.immediate { @MainActor in try await client.stream(Paced.request(.get)).status }
+                #expect(server.count == 1)
+                await clock.advance(by: .seconds(1))
+                #expect(try await streamed.value == .ok)
+                let uploaded = Task.immediate { @MainActor in try await client.stream(uploading: upload).status }
+                #expect(server.count == 2)
+                await clock.advance(by: .seconds(1))
+                #expect(try await uploaded.value == .ok)
+                #expect(server.count == 3)
+            }
+
             @Test(.timeLimit(.minutes(1))) func `a request that waits for the rate and is cancelled fails as interrupted and is not sent`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.ok])
@@ -199,6 +216,15 @@
                 #expect(response.status == .ok)
                 #expect(chunks == [[Byte(bitPattern: 7)]])
                 #expect(server.count == 2)
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `a request that waits to be sent again and is cancelled fails as interrupted`() async throws {
+                let server = Paced.Server([Paced.busy])
+                let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: Clock.Test())
+                let task = Task.immediate { @MainActor in try await client.send(Paced.request(.get)) }
+                task.cancel()
+                await #expect(throws: HTTP.Client.Error.interrupted) { _ = try await task.value }
+                #expect(server.count == 1)
             }
 
             @Test(.timeLimit(.minutes(1))) func `an error of the client is not retried`() async throws {

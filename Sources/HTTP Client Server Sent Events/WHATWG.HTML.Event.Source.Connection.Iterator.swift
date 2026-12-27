@@ -119,7 +119,7 @@
             reading = nil
             source.reestablish()
             let delay = connection.pause.delay(from: source.reconnectionTime, after: strikes, using: &random)
-            resumption = now.advanced(by: delay)
+            resumption = now.advanced(by: min(delay, HTTP.Client.century))
             return .reconnecting(after: delay, because: interruption)
         }
 

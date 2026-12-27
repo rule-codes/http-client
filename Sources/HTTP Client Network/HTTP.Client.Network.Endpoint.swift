@@ -21,6 +21,10 @@
 
             let authority: String
 
+            let path: IETF.RFC.`3986`.URI.Path
+
+            let query: IETF.RFC.`3986`.URI.Query?
+
             let pinned: IP.Address?
         }
     }
@@ -39,6 +43,8 @@
             self.secure = scheme.isSecure
             self.port = address.port ?? IETF.RFC.`3986`.URI.Port(scheme.isSecure ? 443 : 80)
             self.authority = String(base.value.dropFirst(scheme.value.count + 3))
+            self.path = address.path.isEmpty ? [] : address.path
+            self.query = address.query
             self.pinned = pinned
         }
 

@@ -108,13 +108,5 @@
                 return nil
             }
         }
-
-        consuming func close() async {
-            switch consume self {
-            case .framed(let messages): await messages.surrender().close()
-            case .tunnelled(let rest): await rest.close()
-            case .switched(let rest): await rest.close()
-            }
-        }
     }
 #endif

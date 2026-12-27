@@ -22,7 +22,8 @@ extension HTTP.Client.Buffering {
                     low: 4,
                     pause: { self.calls.withLock { $0.append("pause") } },
                     resume: { self.calls.withLock { $0.append("resume") } },
-                    stop: { self.calls.withLock { $0.append("stop") } }
+                    stop: { self.calls.withLock { $0.append("stop") } },
+                    cancelled: { self.calls.withLock { $0.append("cancelled") } }
                 )
             }
 
@@ -58,15 +59,15 @@ extension HTTP.Client.Buffering {
 
         @Test func `a reader that waits is woken by the next chunk and by the end`() async throws {
             let buffer = Sender().buffer()
-            async let first = buffer.next()
+            let first = Task.immediate { try await buffer.next()?.count }
             buffer.append(Self.chunk(3))
-            #expect(try await first?.count == 3)
-            async let last = buffer.next()
+            #expect(try await first.value == 3)
+            let last = Task.immediate { try await buffer.next()?.count }
             buffer.end()
-            #expect(try await last == nil)
+            #expect(try await last.value == nil)
         }
 
-        @Test func `cancelling the reading task stops the sender`() async {
+        @Test func `cancelling the reading task is told and stops the sender`() async {
             let sender = Sender()
             let buffer = sender.buffer()
             let reading = Task { () async -> HTTP.Client.Error? in
@@ -79,7 +80,7 @@ extension HTTP.Client.Buffering {
             }
             reading.cancel()
             #expect(await reading.value == .interrupted)
-            #expect(sender.made == ["stop"])
+            #expect(sender.made == ["cancelled", "stop"])
         }
     }
 }

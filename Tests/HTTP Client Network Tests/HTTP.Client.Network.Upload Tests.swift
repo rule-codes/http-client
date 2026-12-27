@@ -126,6 +126,31 @@
                 }
             }
 
+            @Test func `an empty piece does not end the body`() async throws {
+                try await Self.serve { connection in
+                    var received = ""
+                    await Self.read(&connection, into: &received, until: "0\r\n\r\n")
+                    await connection.writer.send(Self.ok(received.hasSuffix("\r\n\r\n3\r\none\r\n3\r\ntwo\r\n0\r\n\r\n") ? "whole" : "wrong"))
+                } client: { port in
+                    let body = HTTP.Client.Body(chunks: ["one", "", "two"].map(Self.bytes))
+                    let response = try await Self.client.stream(uploading: Self.post(port: port, body))
+                    #expect(Local.text(await Local.read(response.content).bytes) == "whole")
+                }
+            }
+
+            @Test func `an upload without a body is sent as a request without one`() async throws {
+                try await Self.serve { connection in
+                    var received = ""
+                    await Self.read(&connection, into: &received, until: "\r\n\r\n")
+                    await connection.writer.send(Self.ok(received.lowercased().contains("transfer-encoding") ? "framed" : "none"))
+                } client: { port in
+                    var request = Self.post(port: port, HTTP.Client.Body(chunks: []))
+                    request.content = nil
+                    let response = try await Self.client.stream(uploading: request)
+                    #expect(Local.text(await Local.read(response.content).bytes) == "none")
+                }
+            }
+
             @Test func `a body with a stated length is sent as it is`() async throws {
                 try await Self.serve { connection in
                     var received = ""

@@ -72,6 +72,11 @@ extension HTTP.Client {
                 try Self.echo.bearer(key).origin(origin, and: [other]),
                 counter.counting(try Self.echo.origin(origin, and: [other]).bearer(key)),
                 counter.counting(Self.echo.origin(origin, and: [other])).header(.init(name: .authorization, value: try .init("Bearer secret"))),
+                Self.echo.origin(origin, and: [other]).prepared(knowing: { request, _ in
+                    var request = request
+                    request.headers.append(.init(name: .authorization, value: .init(unchecked: "Bearer secret")))
+                    return request
+                }),
             ]
             for client in clients {
                 #expect(try await Self.sent(by: client, to: "https://api.shop.example/next") == "Bearer secret https://api.shop.example/next")
@@ -79,6 +84,18 @@ extension HTTP.Client {
                 for elsewhere in ["https://stream.elsewhere.example/a?s=1", "http://api.shop.example/a", "https://api.shop.example:8443/a"] {
                     #expect(try await Self.sent(by: client, to: elsewhere) == "none " + elsewhere)
                 }
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a client that nothing prepared reaches every address`() async throws {
+            #expect(try await Self.sent(by: Self.echo, to: "https://elsewhere.example/a") == "none https://elsewhere.example/a")
+        }
+
+        @Test(.timeLimit(.minutes(1)), arguments: [("https://api.shop.example", IETF.RFC.`9110`.Target.asterisk), ("api.shop.example", IETF.RFC.`9110`.Target(unchecked: "/a"))])
+        func `a target that is no path, and an origin that is no address, are refused`(origin: String, target: IETF.RFC.`9110`.Target) async throws {
+            let client = Self.echo.origin(IETF.RFC.`3986`.URI(unchecked: origin))
+            await #expect(throws: HTTP.Client.Error.malformed) {
+                _ = try await client.send(IETF.RFC.`9110`.Message.Request(method: .get, target: target))
             }
         }
 

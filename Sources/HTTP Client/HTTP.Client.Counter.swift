@@ -18,10 +18,10 @@ extension HTTP.Client.Counter {
     public func counting(_ client: HTTP.Client) -> HTTP.Client {
         client.wrapped { [self] client in
             HTTP.Client { [self] request throws(HTTP.Client.Error) in
-                counts.withLock { $0.sent += 1 }
+                counts.withLock { $0.sent &+= 1 }
                 let response = try await client.send(request)
-                if response.status == .notFound { counts.withLock { $0.absent += 1 } }
-                if response.status == .notModified { counts.withLock { $0.unchanged += 1 } }
+                if response.status == .notFound { counts.withLock { $0.absent &+= 1 } }
+                if response.status == .notModified { counts.withLock { $0.unchanged &+= 1 } }
                 return response
             }
         }

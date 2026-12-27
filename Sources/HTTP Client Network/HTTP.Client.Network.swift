@@ -24,12 +24,15 @@
             #if os(macOS)
                 if let system = TLS.Trust.system() { return system }
             #endif
-            do {
-                return try TLS.Trust.platform() ?? TLS.Trust(anchors: [])
-            } catch {
-                return TLS.Trust(anchors: [])
-            }
+            return trust { try TLS.Trust.platform() }
         }()
+
+        static func trust<Failure: Swift.Error>(from read: () throws(Failure) -> TLS.Trust?) -> TLS.Trust {
+            do throws(Failure) {
+                if let trust = try read() { return trust }
+            } catch {}
+            return TLS.Trust(anchors: [])
+        }
 
         static func outgoing(
             _ request: IETF.RFC.`9110`.Message.Request<[Byte]>,
@@ -40,7 +43,7 @@
             guard request.trailers.isEmpty else {
                 guard headers[.contentLength].isEmpty else { throw .malformed }
                 if headers[.transferEncoding].isEmpty { headers.append(chunked) }
-                var bytes = try head(request.method, request.target, headers, to: endpoint)
+                var bytes = try head(request.method, headers, to: endpoint)
                 bytes.append(contentsOf: try Upload.chunk(content))
                 bytes.append(contentsOf: try Upload.last(request.trailers))
                 return bytes
@@ -48,7 +51,7 @@
             if request.content != nil, headers[.contentLength].isEmpty, headers[.transferEncoding].isEmpty {
                 headers.append(IETF.RFC.`9110`.Field(name: .contentLength, value: .init(unchecked: "\(content.count)")))
             }
-            var bytes = try head(request.method, request.target, headers, to: endpoint)
+            var bytes = try head(request.method, headers, to: endpoint)
             bytes.append(contentsOf: content)
             return bytes
         }
@@ -68,7 +71,7 @@
                 headers.append(chunked)
             }
             return (
-                try head(request.method, request.target, headers, to: endpoint),
+                try head(request.method, headers, to: endpoint),
                 Upload(body: body, trailers: request.trailers, length: length)
             )
         }
@@ -79,21 +82,9 @@
 
         private static func head(
             _ method: IETF.RFC.`9110`.Method,
-            _ target: IETF.RFC.`9110`.Target,
             _ fields: IETF.RFC.`9110`.Message.Headers,
             to endpoint: Endpoint
         ) throws(HTTP.Client.Error) -> [Byte] {
-            guard case .resource(let address) = target else { throw .malformed }
-            let path: IETF.RFC.`3986`.URI.Path
-            if !address.path.isEmpty {
-                path = address.path
-            } else {
-                do throws(IETF.RFC.`3986`.URI.Path.Error) {
-                    path = try IETF.RFC.`3986`.URI.Path("/")
-                } catch {
-                    throw .malformed
-                }
-            }
             var headers = fields
             if headers[.host].isEmpty {
                 headers.append(IETF.RFC.`9110`.Field(name: .host, value: .init(unchecked: endpoint.authority)))
@@ -101,7 +92,7 @@
             var bytes: [Byte] = []
             do throws(IETF.RFC.`9112`.Request.Head.Error) {
                 let head = try IETF.RFC.`9112`.Request.Head(
-                    line: IETF.RFC.`9112`.Request.Line(method: method, target: .origin(path: path, query: address.query)),
+                    line: IETF.RFC.`9112`.Request.Line(method: method, target: .origin(path: endpoint.path, query: endpoint.query)),
                     framing: headers
                 )
                 try IETF.RFC.`9112`.Request.Head.coder.serialize(head, into: &bytes)
@@ -111,18 +102,25 @@
             return bytes
         }
 
+        private static func deadline<Timer: Clock.`Protocol`<Duration>>(
+            after timeout: Duration,
+            on clock: Timer
+        ) -> Clock.Deadline<Timer.Instant> {
+            timeout < HTTP.Client.century ? .at(clock.now.advanced(by: max(timeout, .zero))) : .never
+        }
+
         static func within<Value: Sendable>(
             _ timeout: Duration,
             clock: some Clock.`Protocol`<Duration>,
-            after sent: AsyncStream<Bool>? = nil,
+            after sent: AsyncStream<Void>? = nil,
             _ operation: @escaping @Sendable () async throws(HTTP.Client.Error) -> Value
         ) async throws(HTTP.Client.Error) -> Value {
             do throws(Clock.Interruption<HTTP.Client.Error>) {
-                guard let sent else { return try await clock.within(timeout, operation) }
+                guard let sent else { return try await clock.within(deadline(after: timeout, on: clock), operation) }
                 return try await clock.within(
                     deadline: {
-                        for await abandoned in sent where abandoned { return .at(clock.now) }
-                        return .at(clock.now.advanced(by: timeout))
+                        for await _ in sent { return .at(clock.now) }
+                        return deadline(after: timeout, on: clock)
                     },
                     work: operation
                 )
@@ -141,19 +139,20 @@
             at address: IP.Address?,
             limit: Cardinal,
             timeout: Duration,
-            clock: some Clock.`Protocol`<Duration>
+            clock: some Clock.`Protocol`<Duration>,
+            trusting trust: TLS.Trust = trust
         ) async throws(HTTP.Client.Error) -> IETF.RFC.`9110`.Message.Response<[Byte]> {
-            let limit = Int(clamping: limit)
+            let most = Int(clamping: limit.add.saturating(.one))
             let endpoint = try Endpoint(request.target, at: address)
             let outgoing = try outgoing(request, to: endpoint)
             let method = request.method
             return try await within(timeout, clock: clock) { () async throws(HTTP.Client.Error) in
-                let connection = try await Connection.open(endpoint, sending: outgoing, answering: method)
+                let connection = try await Connection.open(endpoint, sending: outgoing, answering: method, trusting: trust)
                 let (status, headers) = try await connection.answered()
                 var body: [Byte] = []
                 do throws(HTTP.Client.Error) {
-                    while body.count <= limit, let chunk = try await connection.next() {
-                        body.append(contentsOf: chunk.prefix(limit + 1 - body.count))
+                    while body.count < most, let chunk = try await connection.next() {
+                        body.append(contentsOf: chunk.prefix(most - body.count))
                     }
                 } catch {
                     throw .unreachable

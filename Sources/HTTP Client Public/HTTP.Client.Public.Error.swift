@@ -19,4 +19,14 @@
             case client(HTTP.Client.Error)
         }
     }
+
+    extension HTTP.Client.Public.Error {
+        init(_ refusal: HTTP.Client.Redirect.Error) {
+            switch refusal {
+            case .relative, .location: self = .malformed
+            case .insecure, .origin, .circle, .limit: self = .redirects
+            case .client(let error): self = .client(error)
+            }
+        }
+    }
 #endif

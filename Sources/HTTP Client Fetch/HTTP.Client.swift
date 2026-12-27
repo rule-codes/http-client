@@ -1,14 +1,14 @@
 #if arch(wasm32)
-    public import Byte
+    import Byte
     public import HTTP
     public import HTTP_Client
-    public import IETF_RFC_9110
+    import IETF_RFC_9110
 
     extension HTTP.Client {
         public static var fetch: Self {
             Self { request throws(HTTP.Client.Error) in
                 let frame = HTTP.Message.Frame.request(request)
-                let bytes = await withUnsafeContinuation { (continuation: UnsafeContinuation<[UInt8]?, Never>) in
+                let bytes = await withCheckedContinuation { (continuation: CheckedContinuation<[UInt8]?, Never>) in
                     let id = HTTP.Client.Fetch.Pending.add(continuation)
                     frame.withUnsafeBytes { buffer in
                         unsafe _send(id, buffer.baseAddress, Int32(buffer.count))

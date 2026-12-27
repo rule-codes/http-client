@@ -228,6 +228,31 @@
                 }
             }
 
+            @Test func `an answer that breaks off is unreachable where the whole answer is asked for`() async throws {
+                try await Local.serve { port in
+                    await #expect(throws: HTTP.Client.Error.unreachable) {
+                        _ = try await HTTP.Client.network(limit: 1024, timeout: .seconds(10)).send(Local.get(port: port, path: "/broken"))
+                    }
+                }
+            }
+
+            @Test func `a secure address whose host is no domain name is malformed`() async throws {
+                try await Local.serve { port in
+                    let address = IETF.RFC.`9110`.Target(unchecked: "https://a_b.example:\(port)/")
+                    await #expect(throws: HTTP.Client.Error.malformed) {
+                        _ = try await HTTP.Client.network(at: .v4(.loopback), limit: 1024, timeout: .seconds(10)).send(.init(method: .get, target: address))
+                    }
+                }
+            }
+
+            @Test func `the largest limit and the longest timeout hold for a whole answer`() async throws {
+                try await Local.serve { port in
+                    let response = try await HTTP.Client.network(limit: Cardinal(UInt.max), timeout: .seconds(Int64.max))
+                        .send(Local.get(port: port, path: "/redirect"))
+                    #expect(response.content.map(Local.text) == "moved")
+                }
+            }
+
             enum Local {
                 static let large = 64 * 1024
 

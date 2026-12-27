@@ -71,13 +71,7 @@
             let answer = try await redirect.follow(
                 IETF.RFC.`9110`.Message.Request<[Byte]>(method: .get, target: .resource(address), headers: headers),
                 sending: { request throws(Error) in try await send(request) },
-                refusing: { refusal in
-                    switch refusal {
-                    case .relative, .location: .malformed
-                    case .insecure, .origin, .circle, .limit: .redirects
-                    case .client(let error): .client(error)
-                    }
-                }
+                refusing: Error.init
             )
             guard !HTTP.Client.Redirect.statuses.contains(answer.response.status) else { throw .malformed }
             return try accepted(answer.response)
@@ -124,16 +118,10 @@
     extension HTTP.Client.Public {
         func destination(of address: IETF.RFC.`3986`.URI) async throws(Error) -> IP.Address {
             let host = try Self.admit(address)
-            let candidates = try await addresses(of: host)
+            let candidates = try await resolve(host)
             for candidate in candidates { try Self.admit(candidate) }
             guard let first = candidates.first else { throw .unresolved }
             return first
-        }
-
-        func addresses(of host: IETF.RFC.`3986`.URI.Host) async throws(Error) -> [IP.Address] {
-            let addresses = try await resolve(host)
-            guard !addresses.isEmpty else { throw .unresolved }
-            return addresses
         }
 
         func accepted(

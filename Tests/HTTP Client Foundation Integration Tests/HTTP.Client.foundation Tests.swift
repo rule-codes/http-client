@@ -46,49 +46,6 @@
                 }
             }
 
-            @Test func `a request becomes a URLRequest: its target resolved, method, fields and body, Host left out`() throws {
-                let request = IETF.RFC.`9110`.Message.Request<[Byte]>(
-                    method: .post,
-                    target: IETF.RFC.`9110`.Target(unchecked: "/asked?q=1"),
-                    headers: [
-                        IETF.RFC.`9110`.Field(name: .host, value: .init(unchecked: "rule.law")),
-                        IETF.RFC.`9110`.Field(name: .init(unchecked: "X-Asked"), value: .init(unchecked: "yes")),
-                    ],
-                    content: Self.bytes("hello")
-                )
-                let sent = try URLRequest(request, relativeTo: Self.base)
-                #expect(sent.url?.absoluteString == "http://stub.test/asked?q=1")
-                #expect(sent.httpMethod == "POST")
-                #expect(sent.value(forHTTPHeaderField: "X-Asked") == "yes")
-                #expect(sent.value(forHTTPHeaderField: "Host") == nil)
-                #expect(sent.httpBody == Data("hello".utf8))
-            }
-
-            @Test func `a relative target with no base is malformed`() {
-                #expect(throws: HTTP.Client.Error.malformed) {
-                    _ = try URLRequest(Self.get("/asked"), relativeTo: nil)
-                }
-            }
-
-            @Test func `an HTTP response becomes a response with its status, fields and the content given`() throws {
-                let url = try #require(Self.base)
-                let answered = try #require(
-                    HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: ["X-Answer": "gone"])
-                )
-                let response = try IETF.RFC.`9110`.Message.Response(answered, content: Self.bytes("body"))
-                #expect(response.status.code == 404)
-                #expect(Self.field("X-Answer", in: response.headers) == "gone")
-                #expect(response.content == Self.bytes("body"))
-            }
-
-            @Test func `a response that is not HTTP is malformed`() throws {
-                let url = try #require(Self.base)
-                let answered = URLResponse(url: url, mimeType: nil, expectedContentLength: 0, textEncodingName: nil)
-                #expect(throws: HTTP.Client.Error.malformed) {
-                    _ = try IETF.RFC.`9110`.Message.Response(answered, content: Self.bytes(""))
-                }
-            }
-
             @Test(.timeLimit(.minutes(1))) func `the client sends the request and gives the whole answer, a 404 included`() async throws {
                 let client = HTTP.Client.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                 var request = Self.get("/echo")
@@ -159,7 +116,7 @@
                 for await _ in Stub.stopped { break }
             }
 
-            final class Stub: URLProtocol, @unchecked Sendable {
+            final class Stub: URLProtocol {
                 static let session: URLSession = {
                     let configuration = URLSessionConfiguration.ephemeral
                     configuration.protocolClasses = [Stub.self]

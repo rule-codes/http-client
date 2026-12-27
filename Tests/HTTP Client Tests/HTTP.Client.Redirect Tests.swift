@@ -306,4 +306,22 @@ import Testing
         #expect(whole == Self.bytes("http://example.com/b"))
         #expect(reads.withLock { $0 } == ["http://example.com/b"])
     }
+
+    @Test func `an address without a host shares no origin, so the credentials stay behind`() async throws {
+        let log = Log()
+        let client = Self.client(log, ["http://example.com/a": (302, "urn:isbn:0")])
+        let answer = try await client.send(
+            Self.request(.get, "http://example.com/a", headers: Self.carried),
+            following: HTTP.Client.Redirect(limit: 1, crossOrigin: true)
+        )
+        #expect(answer.addresses.map(\.value) == ["http://example.com/a", "urn:isbn:0"])
+        #expect(Self.names(try #require(log.requests.last)) == ["accept", "content-type"])
+    }
+
+    @Test func `a client that fails while it streams gives its error`() async throws {
+        let client = HTTP.Client { _ throws(HTTP.Client.Error) in throw .interrupted }
+        await #expect(throws: HTTP.Client.Redirect.Error.client(.interrupted)) {
+            _ = try await client.stream(Self.request(.get, "http://example.com/a"), following: HTTP.Client.Redirect(limit: 1))
+        }
+    }
 }

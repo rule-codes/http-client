@@ -186,6 +186,14 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.isEmpty)
         }
 
+        @Test(.timeLimit(.minutes(1))) func `a host that asks for a label which the origin's form does not name is refused`() async throws {
+            let seen = Wrappers.Seen()
+            let request = try Self.reference("//api.%7Bregion%7D.example.com@123.%7Bzone%7D.example.com/jobs")
+            let client = seen.client.origin(try IETF.RFC.`3986`.URI("https://api.eu-1.example.com"))
+            await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.send(request) }
+            #expect(seen.all.isEmpty)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))

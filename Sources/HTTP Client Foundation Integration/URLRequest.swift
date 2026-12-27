@@ -20,7 +20,11 @@
             for field in request.headers where field.name != .host {
                 addValue(field.value.description, forHTTPHeaderField: field.name.description)
             }
-            httpBody = request.content.map { Data([UInt8](bitPatterns: $0)) }
+            if let content = request.content { hold(content) }
+        }
+
+        mutating func hold(_ content: [Byte]) {
+            httpBody = Data([UInt8](bitPatterns: content))
         }
     }
 

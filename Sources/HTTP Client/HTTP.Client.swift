@@ -229,6 +229,10 @@ extension HTTP.Client {
 }
 
 extension HTTP.Client {
+    package static var century: Duration { .seconds(3_155_760_000 as Int64) }
+}
+
+extension HTTP.Client {
     public func reaching(_ address: IETF.RFC.`3986`.URI) -> Self {
         if let theirs = HTTP.Client.Redirect.origin(of: address), origins.contains(theirs) { return self }
         return unprepared?() ?? self
@@ -276,20 +280,12 @@ extension IETF.RFC.`3986`.URI {
             moved.append(label)
         }
         let rest = base.value.dropFirst(scheme.value.count + 3)
-        do throws(IETF.RFC.`3986`.Error) {
-            return try Self("\(scheme.value)://\(moved.joined(separator: "."))\(rest.drop(while: { $0 != ":" && $0 != "/" }))")
-        } catch {
-            throw .malformed
-        }
+        return Self(unchecked: "\(scheme.value)://\(moved.joined(separator: "."))\(rest.drop(while: { $0 != ":" && $0 != "/" }))")
     }
 
     fileprivate func prefixed(by prefix: Host) throws(HTTP.Client.Error) -> Self {
         guard case .registeredName? = host, case .registeredName(let prefix) = prefix, let scheme, let base else { throw .malformed }
-        do throws(IETF.RFC.`3986`.Error) {
-            return try Self("\(scheme.value)://\(prefix)\(base.value.dropFirst(scheme.value.count + 3))")
-        } catch {
-            throw .malformed
-        }
+        return Self(unchecked: "\(scheme.value)://\(prefix)\(base.value.dropFirst(scheme.value.count + 3))")
     }
 }
 

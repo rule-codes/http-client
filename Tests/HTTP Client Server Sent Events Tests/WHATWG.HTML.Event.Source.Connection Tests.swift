@@ -220,6 +220,40 @@
     }
 
     extension `WHATWG.HTML.Event.Source.Connection Tests` {
+        @Test(arguments: [Double.nan, -1, 0]) func `a jitter that is no share of the pause adds nothing`(jitter: Double) {
+            var random = Seeded(state: 1)
+            let pause = Connection.Pause(ceiling: .seconds(20), jitter: jitter)
+            #expect(pause.delay(from: .seconds(3), after: 2, using: &random) == .seconds(6))
+        }
+
+        @Test func `a jitter above 1 adds at most the pause itself`() {
+            var random = Seeded(state: 1)
+            let pause = Connection.Pause(ceiling: .seconds(20), jitter: .infinity)
+            for _ in 0..<100 {
+                let delay = pause.delay(from: .seconds(3), after: 2, using: &random)
+                #expect(delay >= .seconds(6) && delay <= .seconds(12))
+            }
+        }
+
+        @Test(arguments: [Cardinal.one, Cardinal(2)]) func `the longest reconnection time is kept, and a negative one is none`(strikes: Cardinal) {
+            var random = Seeded(state: 1)
+            let longest = Duration(attoseconds: .max)
+            let pause = Connection.Pause(jitter: 1)
+            #expect(pause.delay(from: longest, after: strikes, using: &random) == longest)
+            #expect(pause.delay(from: Duration(attoseconds: .min), after: .one, using: &random) == .zero)
+        }
+
+        @Test func `a reconnection time and a limit on silence that no clock can name do not stop the connection`() async throws {
+            let server = Server([.failure(.unreachable), Self.stream("retry: 9223372036854775807\n\n"), Self.gone])
+            let clock = Clock.Immediate()
+            let source = Source(reconnectionTime: Duration(attoseconds: .max))
+            let connection = Connection(over: server.client, Self.request, from: source, pause: Self.steady, silence: Duration(attoseconds: .max), clock: clock)
+            let pauses = try await Self.pauses(connection)
+            #expect(pauses == [Duration(attoseconds: .max), .milliseconds(Int64.max)])
+        }
+    }
+
+    extension `WHATWG.HTML.Event.Source.Connection Tests` {
         static func pass(_ clock: Clock.Test) async {
             while !Task.isCancelled {
                 await clock.advance(by: .seconds(1))
@@ -270,6 +304,44 @@
             #expect(updates.first == .opened(Self.headers))
             #expect(updates[1...4].allSatisfy { $0 == .comment("") })
             #expect(updates.last == .reconnecting(after: .seconds(3), because: .ended))
+        }
+
+        @Test func `a stream that breaks is reconnected because of its failure, with a limit on silence and without`() async throws {
+            let broken = HTTP.Client.Body { HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in throw .interrupted } }
+            for silence: Duration? in [nil, .seconds(10)] {
+                let connection = Connection(
+                    over: Server([Self.answer(broken)]).client,
+                    Self.request,
+                    pause: Self.steady,
+                    silence: silence,
+                    clock: Clock.Test()
+                )
+                var iterator = connection.makeAsyncIterator()
+                #expect(try await iterator.next() == .opened(Self.headers))
+                #expect(try await iterator.next() == .reconnecting(after: .seconds(3), because: .failed(.interrupted)))
+            }
+        }
+
+        @Test func `a connection that failed stays closed`() async throws {
+            let server = Server([.failure(.malformed)])
+            var iterator = Connection(over: server.client, Self.request, clock: Clock.Immediate()).makeAsyncIterator()
+            await #expect(throws: Connection.Error.failed(.client(.malformed))) { _ = try await iterator.next() }
+            #expect(iterator.source.state == .closed)
+            #expect(try await iterator.next() == nil)
+            #expect(server.requests.count == 1)
+        }
+
+        @Test func `a limit on silence of a century is none`() async throws {
+            let broken = HTTP.Client.Body { HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in throw .interrupted } }
+            let server = Server([Self.answer(broken), Self.gone])
+            let connection = Connection(over: server.client, Self.request, pause: Self.steady, silence: HTTP.Client.century, clock: Clock.Immediate())
+            #expect(try await Self.updates(connection).last == .reconnecting(after: .seconds(3), because: .failed(.interrupted)))
+        }
+
+        @Test func `an event stream without content has ended`() async throws {
+            let server = Server([.success(Response(status: .ok, headers: Self.headers)), Self.gone])
+            let updates = try await Self.updates(Connection(over: server.client, Self.request, pause: Self.steady, clock: Clock.Immediate()))
+            #expect(updates == [.opened(Self.headers), .reconnecting(after: .seconds(3), because: .ended)])
         }
 
         @Test func `a cancelled task ends the connection while it waits and while it reads`() async throws {

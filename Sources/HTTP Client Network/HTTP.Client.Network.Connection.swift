@@ -43,14 +43,14 @@
         static func open(
             _ endpoint: HTTP.Client.Network.Endpoint,
             sending request: [Byte],
-            answering method: IETF.RFC.`9110`.Method
+            answering method: IETF.RFC.`9110`.Method,
+            trusting trust: TLS.Trust = HTTP.Client.Network.trust
         ) async throws(HTTP.Client.Error) -> HTTP.Client.Network.Connection {
             let connection = HTTP.Client.Network.Connection()
             do throws(HTTP.Client.Error) {
-                try await connection.connect(endpoint, answering: method)
+                try await connection.connect(endpoint, answering: method, trusting: trust)
                 try await connection.transmit(request)
             } catch {
-                await connection.close()
                 if case .unsupportedAddressMechanism = error { throw error }
                 if error == .malformed { throw error }
                 throw .unreachable
@@ -74,15 +74,14 @@
             _ body: HTTP.Client.Network.Upload,
             timeout: Duration,
             clock: some Clock.`Protocol`<Duration>
-        ) -> AsyncStream<Bool> {
-            let (ended, end) = AsyncStream<Bool>.makeStream()
+        ) -> AsyncStream<Void> {
+            let (ended, end) = AsyncStream<Void>.makeStream()
             upload = Task {
                 do throws(HTTP.Client.Error) {
                     try await body.run(over: self, timeout: timeout, clock: clock)
-                    end.yield(false)
                 } catch {
                     await abandon(error)
-                    end.yield(true)
+                    end.yield()
                 }
                 end.finish()
             }
@@ -112,10 +111,7 @@
             } catch {
                 failed = true
             }
-            if let orphan = restore(answer) {
-                await orphan.close()
-                throw failure ?? .interrupted
-            }
+            guard restore(answer) else { throw failure ?? .interrupted }
             guard !failed else {
                 await close()
                 throw failure ?? .interrupted
@@ -157,37 +153,34 @@
             if let writer = writer.take() {
                 do throws(Failure) { try await writer.finish() } catch {}
             }
-            if let answer = answer.take() {
-                await answer.close()
-            }
+            answer = nil
         }
 
         private func restore(
             _ taken: consuming HTTP.Client.Network.Answer<Reader>
-        ) -> HTTP.Client.Network.Answer<Reader>? {
-            guard !closed, answer == nil else { return taken }
+        ) -> Bool {
+            guard !closed, answer == nil else { return false }
             answer = consume taken
-            return nil
+            return true
         }
 
-        private func restore(writer taken: consuming Writer) -> Writer? {
-            guard !closed, writer == nil else { return taken }
+        private func restore(writer taken: consuming Writer) -> Bool {
+            guard !closed, writer == nil else { return false }
             writer = consume taken
-            return nil
+            return true
         }
     }
 
     extension HTTP.Client.Network.Connection {
         private func connect(
             _ endpoint: HTTP.Client.Network.Endpoint,
-            answering method: IETF.RFC.`9110`.Method
+            answering method: IETF.RFC.`9110`.Method,
+            trusting trust: TLS.Trust
         ) async throws(HTTP.Client.Error) {
             let addresses = try await endpoint.addresses().map { Socket.Address($0, port: IETF.RFC.`768`.Port(endpoint.port.value)) }
-            let io: IO<Socket.Capabilities>
-            do throws(Socket.Failure) { io = .events(on: try .shared()) } catch { throw .unreachable }
             let socket: Socket.Connection
-            do throws(Socket.Unreachable) {
-                socket = try await Socket.connect(toFirstOf: addresses, io: io)
+            do {
+                socket = try await Socket.connect(toFirstOf: addresses, io: .events(on: .shared()))
             } catch {
                 throw .unreachable
             }
@@ -197,7 +190,7 @@
                 return
             }
             let reference = try endpoint.reference()
-            let client = TLS.Client(verification: .trusted(HTTP.Client.Network.trust))
+            let client = TLS.Client(verification: .trusted(trust))
             let connection: TLS.Connection<Socket.Reader, Socket.Writer>
             do throws(TLS.Failure<Socket.Failure>) {
                 connection = try await client.connect(socket, to: reference)
@@ -217,11 +210,7 @@
             } catch {
                 head = nil
             }
-            if let orphan = restore(answer) {
-                await orphan.close()
-                throw .unreachable
-            }
-            guard let head else { throw .unreachable }
+            guard restore(answer), let head else { throw .unreachable }
             return head
         }
 
@@ -233,11 +222,7 @@
             } catch {
                 failed = true
             }
-            if let orphan = restore(writer: writer) {
-                do throws(Failure) { try await orphan.finish() } catch {}
-                throw .unreachable
-            }
-            guard !failed else { throw .unreachable }
+            guard restore(writer: writer), !failed else { throw .unreachable }
         }
     }
 #endif

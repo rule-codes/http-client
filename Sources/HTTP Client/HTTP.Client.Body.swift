@@ -1,7 +1,7 @@
 public import Byte
 public import Cardinal
 public import HTTP
-import IETF_RFC_9110
+package import IETF_RFC_9110
 
 extension HTTP.Client {
     @frozen public struct Body: Sendable {
@@ -34,7 +34,7 @@ extension HTTP.Client.Body: AsyncSequence {
 }
 
 extension HTTP.Client.Body {
-    func whole() async throws(HTTP.Client.Error) -> (content: [Byte], trailers: IETF.RFC.`9110`.Message.Trailers) {
+    package func whole() async throws(HTTP.Client.Error) -> (content: [Byte], trailers: IETF.RFC.`9110`.Message.Trailers) {
         var reader = make()
         var content: [Byte] = []
         while let chunk = try await reader.next() {

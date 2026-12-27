@@ -3,7 +3,6 @@
     import Domain_Name_System
     import HTTP
     import HTTP_Client
-    import HTTP_Client_Public
     import IP_Address
     import IETF_RFC_1035
     import IANA_Media_Types
@@ -11,6 +10,8 @@
     import IETF_RFC_6761
     import IETF_RFC_9110
     import Testing
+
+    @testable import HTTP_Client_Public
 
     extension HTTP.Client.Public {
         @Suite(.timeLimit(.minutes(1))) struct Unit {}
@@ -33,6 +34,8 @@
             "www.example.com": [
                 Self.v4(93, 184, 215, 15), .v6(IETF.RFC.`4291`.IPv6.Address(0x2606, 0x2800, 0x21f, 0xcb07, 0, 0, 0, 0x6820)),
             ],
+            "rule.codes": [Self.v4(93, 184, 215, 17)],
+            "nowhere.example.com": [],
             "intranet.example.com": [Self.v4(10, 0, 0, 7)],
             "mixed.example.com": [
                 Self.v4(93, 184, 215, 16), .v6(IETF.RFC.`4291`.IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 1)),
@@ -79,6 +82,9 @@
             case "/userinfo": return redirect(to: "http://user:secret@example.com/")
             case "/json": return page("{}", type: "application/json")
             case "/untyped": return IETF.RFC.`9110`.Message.Response(status: .ok, content: bytes("x"))
+            case "/unnamed": return page("x", type: "nonsense")
+            case "/lost": return IETF.RFC.`9110`.Message.Response(status: .found)
+            case "/astray": return redirect(to: "http://[")
             case "/large": return page(String(repeating: "a", count: 100))
             default: return IETF.RFC.`9110`.Message.Response(status: .notFound)
             }
@@ -353,6 +359,56 @@
         func `an empty host and a port that Port cannot hold are not admitted`(text: String) throws {
             let address = try Self.uri(text)
             #expect(throws: HTTP.Client.Public.Error.self) { try HTTP.Client.Public.admit(address) }
+        }
+    }
+
+    extension HTTP.Client.Public.Unit {
+        @Test func `a name that nothing reserves is fetched`() async throws {
+            #expect(try await Self.client().get(Self.uri("https://rule.codes/")).content == Self.bytes("home"))
+        }
+
+        @Test func `a name that is no domain, and one without an address, are refused`() async {
+            await #expect(throws: HTTP.Client.Public.Error.malformed) {
+                try await Self.client().get(Self.uri("http://" + String(repeating: "a", count: 64) + ".example.com/"))
+            }
+            await #expect(throws: HTTP.Client.Public.Error.unresolved) {
+                try await Self.client().get(Self.uri("http://nowhere.example.com/"))
+            }
+        }
+
+        @Test func `an address literal of an unknown version is not resolved`() async throws {
+            let host = try #require(try Self.uri("http://[v1.fe80::a+en1]/").host)
+            await #expect(throws: HTTP.Client.Public.Error.unsupportedAddressMechanism(versionFlag: "1")) {
+                try await Self.client().resolve(host)
+            }
+        }
+
+        @Test func `a request that names no address is malformed`() async {
+            await #expect(throws: HTTP.Client.Public.Error.malformed) {
+                try await Self.client().send(.init(method: .get, target: IETF.RFC.`9110`.Target(unchecked: "/path")))
+            }
+        }
+
+        @Test func `a failure of the client beneath is told, for one request and for a page`() async {
+            let client = HTTP.Client.Public(
+                connect: { _ in HTTP.Client { _ throws(HTTP.Client.Error) in throw .interrupted } },
+                resolver: Self.resolver,
+                redirects: 4,
+                size: 64,
+                media: [.html]
+            )
+            await #expect(throws: HTTP.Client.Public.Error.client(.interrupted)) { try await client.send(Self.request("http://example.com/")) }
+            await #expect(throws: HTTP.Client.Public.Error.client(.interrupted)) { try await client.get(Self.uri("http://example.com/")) }
+            #expect(HTTP.Client.Public.Error(HTTP.Client.Redirect.Error.client(.interrupted)) == .client(.interrupted))
+        }
+
+        @Test(arguments: ["http://example.com/lost", "http://example.com/astray"])
+        func `a redirect that leads nowhere is malformed`(address: String) async {
+            await #expect(throws: HTTP.Client.Public.Error.malformed) { try await Self.client().get(Self.uri(address)) }
+        }
+
+        @Test func `a content type that cannot be read is refused`() async {
+            await #expect(throws: HTTP.Client.Public.Error.media) { try await Self.client().get(Self.uri("http://example.com/unnamed")) }
         }
     }
 #endif

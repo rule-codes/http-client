@@ -18,24 +18,24 @@
 
     extension HTTP.Client.Network.Upload {
         static func chunk(_ piece: [Byte]) throws(HTTP.Client.Error) -> [Byte] {
-            var bytes: [Byte] = []
-            do throws(IETF.RFC.`9112`.Transfer.Coding.Chunked.Error) {
+            try serialized { bytes throws(IETF.RFC.`9112`.Transfer.Coding.Chunked.Error) in
                 try IETF.RFC.`9112`.Transfer.Coding.Chunked.coder.serialize(chunk: piece, into: &bytes)
-            } catch {
-                throw .malformed
             }
-            return bytes
         }
 
         static func last(_ trailers: IETF.RFC.`9110`.Message.Trailers) throws(HTTP.Client.Error) -> [Byte] {
             let framing: [IETF.RFC.`9110`.Field.Name] = [.contentLength, .transferEncoding, .host, .init(unchecked: "Trailer")]
             guard !trailers.contains(where: { framing.contains($0.name) }) else { throw .malformed }
-            var bytes: [Byte] = []
-            do throws(IETF.RFC.`9112`.Transfer.Coding.Chunked.Error) {
+            return try serialized { bytes throws(IETF.RFC.`9112`.Transfer.Coding.Chunked.Error) in
                 try IETF.RFC.`9112`.Transfer.Coding.Chunked.coder.serialize(last: trailers, into: &bytes)
-            } catch {
-                throw .malformed
             }
+        }
+
+        private static func serialized(
+            _ write: (inout [Byte]) throws(IETF.RFC.`9112`.Transfer.Coding.Chunked.Error) -> Void
+        ) throws(HTTP.Client.Error) -> [Byte] {
+            var bytes: [Byte] = []
+            do throws(IETF.RFC.`9112`.Transfer.Coding.Chunked.Error) { try write(&bytes) } catch { throw .malformed }
             return bytes
         }
 

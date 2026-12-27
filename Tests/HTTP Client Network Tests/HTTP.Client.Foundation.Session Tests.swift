@@ -77,6 +77,11 @@
                         "HTTP/1.1 307 Temporary Redirect\r\nConnection: close\r\nLocation: /echo\r\nContent-Length: 0\r\n\r\n".utf8
                     )
 
+                case "/loop":
+                    return Array(
+                        "HTTP/1.1 307 Temporary Redirect\r\nConnection: close\r\nLocation: /loop\r\nContent-Length: 0\r\n\r\n".utf8
+                    )
+
                 case "/challenge":
                     return Array(
                         ("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nWWW-Authenticate: Basic realm=\"here\"\r\n"
@@ -224,6 +229,7 @@
                     let client = HTTP.Client.foundation(session: Self.session(delegate: refuser))
                     let asked = Self.request("/redirect", port: port, method: .post, content: "hello")
                     #expect(try await client.send(asked).status.code == 307)
+                    #expect(try await client.send(Self.request("/redirect", port: port)).status.code == 307)
                     #expect(refuser.asked.withLock { $0 } == 0)
 
                     let decided = HTTP.Client.foundation(session: Self.session(delegate: refuser), redirects: .session)
@@ -239,6 +245,17 @@
                     let uploaded = try await followed.stream(uploading: Self.upload("/redirect", port: port, again))
                     #expect(uploaded.status.code == 200)
                     #expect(await Local.read(uploaded.content).bytes == HTTP.Client.Network.Upload.bytes("again"))
+                }
+            }
+
+            @Test func `redirects that go round are left off, and the cause is told`() async throws {
+                try await Self.serve { port in
+                    let causes = Causes()
+                    let client = HTTP.Client.foundation(session: Self.session(), redirects: .session, failing: causes.report)
+                    await #expect(throws: HTTP.Client.Error.unreachable) {
+                        _ = try await client.send(Self.request("/loop", port: port, method: .post, content: "hello"))
+                    }
+                    #expect(causes.code == .httpTooManyRedirects)
                 }
             }
 

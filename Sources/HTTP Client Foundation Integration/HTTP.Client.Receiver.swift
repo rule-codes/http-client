@@ -91,18 +91,18 @@
                 completionHandler(nil)
                 return
             }
+            completionHandler(input)
             let pump = HTTP.Client.Pump(output)
-            pump.open()
             let written = Task {
+                await pump.open()
                 do throws(HTTP.Client.Error) {
                     try await pump.write(upload)
                 } catch {
                     if !Task.isCancelled { self.abandon(error, because: error) }
                 }
-                pump.close()
+                await pump.close()
             }
             writing.withLock { $0.task = written }
-            completionHandler(input)
         }
 
         func urlSession(

@@ -1,0 +1,16 @@
+[
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Network.Answer.swift HTTP.Client.Network.Answer.head unrun",
+    "digest": "9c86eb7e757594a3",
+    "claim": "unreachable",
+    "reason": "The stretch is the end of head() after its switch. Every case of the switch leaves the function: .framed is a while true whose every turn returns, throws or continues, and .tunnelled and .switched throw. There is no statement in the stretch.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Throttle/HTTP.Client.swift HTTP.Client.limited unrun",
+    "digest": "bb7b50081c36a63d",
+    "claim": "unreachable",
+    "reason": "Clock.Limiter.admission(for:) asks at its default cost of one and throws .impossible only for a cost above the burst of a limit; Throttle.init(_:per:burst:) refuses a burst below one. The switch over the limiter's error needs the case.",
+    "writer": 10091
+  }
+]

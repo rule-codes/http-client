@@ -26,7 +26,7 @@ extension HTTP.Client {
             pause: @escaping @Sendable () -> Void,
             resume: @escaping @Sendable () -> Void,
             stop: @escaping @Sendable () -> Void,
-            cancelled: @escaping @Sendable () -> Void = {}
+            cancelled: @escaping @Sendable () -> Void
         ) {
             self.high = high
             self.low = low
@@ -44,14 +44,14 @@ extension HTTP.Client.Buffer {
         let woken = state.withLock { state in
             guard !state.ended else { return [CheckedContinuation<Void, Never>]() }
             state.chunks.append(chunk)
-            state.size += chunk.count
+            state.size &+= chunk.count
             if !state.paused, state.size > high {
                 state.paused = true
                 pause()
             }
             return state.wake()
         }
-        for continuation in woken { continuation.resume() }
+        resume(woken)
     }
 
     func end(_ failure: HTTP.Client.Error? = nil) {
@@ -61,6 +61,10 @@ extension HTTP.Client.Buffer {
             state.failure = failure
             return state.wake()
         }
+        resume(woken)
+    }
+
+    private func resume(_ woken: [CheckedContinuation<Void, Never>]) {
         for continuation in woken { continuation.resume() }
     }
 
@@ -82,7 +86,7 @@ extension HTTP.Client.Buffer {
         let (chunk, failure) = state.withLock { state -> ([Byte]?, HTTP.Client.Error?) in
             guard !state.chunks.isEmpty else { return (nil, state.failure) }
             let chunk = state.chunks.removeFirst()
-            state.size -= chunk.count
+            state.size &-= chunk.count
             if state.paused, state.size <= low {
                 state.paused = false
                 resume()

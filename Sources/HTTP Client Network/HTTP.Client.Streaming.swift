@@ -47,7 +47,6 @@
                         }
                         return response(over: connection, status: status, headers: headers)
                     } catch {
-                        await connection.close()
                         throw await connection.failure ?? error
                     }
                 }

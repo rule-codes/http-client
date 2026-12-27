@@ -1,25 +1,26 @@
 #if arch(wasm32)
     import HTTP
     import HTTP_Client
+    import Synchronization
 
     extension HTTP.Client.Fetch {
         enum Pending {}
     }
 
     extension HTTP.Client.Fetch.Pending {
-        // SAFETY: wasm32 runs one thread; only `add` and `complete` touch this, both on the main executor.
-        nonisolated(unsafe) static var next: Int32 = 0
-        // SAFETY: wasm32 runs one thread; only `add` and `complete` touch this, both on the main executor.
-        nonisolated(unsafe) static var waiting: [Int32: UnsafeContinuation<[UInt8]?, Never>] = [:]
+        // SAFETY: a lock, because the host completes a request in a call that cannot await. Each access adds or removes one continuation.
+        static let waiting = Mutex<(last: Int32, continuations: [Int32: CheckedContinuation<[UInt8]?, Never>])>((0, [:]))
 
-        static func add(_ continuation: UnsafeContinuation<[UInt8]?, Never>) -> Int32 {
-            next += 1
-            unsafe waiting[next] = continuation
-            return next
+        static func add(_ continuation: CheckedContinuation<[UInt8]?, Never>) -> Int32 {
+            waiting.withLock { waiting in
+                waiting.last &+= 1
+                waiting.continuations[waiting.last] = continuation
+                return waiting.last
+            }
         }
 
         static func complete(_ id: Int32, _ count: Int32) {
-            guard let continuation = unsafe waiting.removeValue(forKey: id) else { return }
+            guard let continuation = waiting.withLock({ $0.continuations.removeValue(forKey: id) }) else { return }
             guard count >= 0 else {
                 continuation.resume(returning: nil)
                 return

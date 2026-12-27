@@ -92,6 +92,40 @@
             }
 
             @Test
+            func `a page that is no sitemap, at the top or beneath an index, names its address`() async throws {
+                let child = "https://example.com/1.xml"
+                for (pages, address) in [
+                    (["https://example.com/sitemap.xml": "<html></html>"], "https://example.com/sitemap.xml"),
+                    (["https://example.com/sitemap.xml": index(child), child: "<html></html>"], child),
+                ] {
+                    let failure = await #expect(throws: Sitemap.Fetch.Error.self) {
+                        _ = try await Sitemap.Fetch(client: Site(pages).client).urls(of: origin)
+                    }
+                    guard case .unreadable(let named, .parse) = failure else { return #expect(Bool(false), "\(String(describing: failure))") }
+                    #expect(named.value == address)
+                }
+            }
+
+            @Test
+            func `a client that fails names the address and its error`() async throws {
+                let client = HTTP.Client { _ throws(HTTP.Client.Error) in throw .interrupted }
+                let address = try IETF.RFC.`3986`.URI("https://example.com/sitemap.xml")
+                await #expect(throws: Sitemap.Fetch.Error.unreadable(address, .client(.interrupted))) {
+                    _ = try await Sitemap.Fetch(client: client).urls(of: origin)
+                }
+            }
+
+            @Test
+            func `an origin that is no web address is refused, and nothing is asked for`() async {
+                let site = Site([:])
+                let relative = IETF.RFC.`3986`.URI(unchecked: "example.com")
+                await #expect(throws: Sitemap.Fetch.Error.unreadable(relative, .address)) {
+                    _ = try await Sitemap.Fetch(client: site.client).urls(of: relative)
+                }
+                #expect(site.requested.withLock { $0 }.isEmpty)
+            }
+
+            @Test
             func `a failing child names its address`() async throws {
                 let site = Site([
                     "https://example.com/sitemap.xml": index("https://example.com/1.xml", "https://example.com/2.xml"),
