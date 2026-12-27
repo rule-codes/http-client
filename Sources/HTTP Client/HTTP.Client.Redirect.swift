@@ -127,7 +127,7 @@ extension HTTP.Client.Redirect {
             address = next
             request.target = .resource(next)
             addresses.append(next)
-            followed += .one
+            followed = followed.add.saturating(.one)
         }
     }
 }

@@ -114,7 +114,7 @@
             guard !Task.isCancelled else { throw close(.cancelled) }
             let now = connection.clock.now
             if let opened, opened.duration(to: now) >= connection.pause.reset { strikes = .zero }
-            strikes += .one
+            strikes = strikes.add.saturating(.one)
             opened = nil
             reading = nil
             source.reestablish()

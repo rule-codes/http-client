@@ -16,9 +16,9 @@
             init(_ below: consuming Below, answering method: IETF.RFC.`9110`.Method) {
                 var decoder = IETF.RFC.`9112`.Connection.Client.Decoder()
                 decoder.expect(method)
-                let head = decoder.limits.startLine + decoder.limits.fieldSection
+                let head = decoder.limits.startLine.add.saturating(decoder.limits.fieldSection)
                 let piece = Cardinal(UInt(HTTP.Client.Network.chunk))
-                self = .framed(Stream.Messages(below, decoder, limit: head + piece, piece: piece))
+                self = .framed(Stream.Messages(below, decoder, limit: head.add.saturating(piece), piece: piece))
             }
         }
     }
