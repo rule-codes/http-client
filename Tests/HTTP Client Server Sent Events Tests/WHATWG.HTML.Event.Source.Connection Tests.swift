@@ -372,6 +372,16 @@
             await #expect(processExitsWith: .failure) { _ = try await Self.reconnected(after: .seconds(1) + Swift.Duration(attoseconds: 1)) }
         }
 
+        private static func opened(silence: Duration) async throws -> Connection.Update? {
+            var iterator = Connection(over: Server([stream()]).client, request, pause: steady, silence: silence, clock: Ending()).makeAsyncIterator()
+            return try await iterator.next()
+        }
+
+        @Test func `a limit on silence may end at the last instant of its clock, and no later`() async throws {
+            #expect(try await Self.opened(silence: .seconds(1)) == .opened(Self.headers))
+            await #expect(processExitsWith: .failure) { _ = try await Self.opened(silence: .seconds(1) + Swift.Duration(attoseconds: 1)) }
+        }
+
         @Test func `an event stream without content has ended`() async throws {
             let server = Server([.success(Response(status: .ok, headers: Self.headers)), Self.gone])
             let updates = try await Self.updates(Connection(over: server.client, Self.request, pause: Self.steady, clock: Clock.Immediate()))

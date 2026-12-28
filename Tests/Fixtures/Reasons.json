@@ -15,21 +15,21 @@
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Buffer.swift resume unseen",
-    "digest": "db3b2f4799385c2c-3a680e2341c10766",
+    "digest": "db3b2f4799385c2c-d91f6d6c0261234c",
     "claim": "safe",
     "reason": "A continuation stands in State.waiting only when next() put it there without resuming it, and State.wake() empties that list under the lock and hands it to append or end alone, so each is resumed once.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Redirecting.swift init unseen",
-    "digest": "84aab0292f16f681-9121c373f7239d17",
+    "digest": "84aab0292f16f681-c49f32c74f797e07",
     "claim": "safe",
     "reason": "NSObject's initializer takes no value and states no condition; every stored property of Redirecting is set before the call.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Redirecting.swift urlSession unseen",
-    "digest": "837a40ce63c45d65-f6076b6417c86df6",
+    "digest": "837a40ce63c45d65-2239b61c1ce22078",
     "claim": "safe",
     "reason": "The call hands the session's own delegate the arguments that urlSession received, unchanged but for decided, a closure written here that calls the completion handler once on each of its two paths.",
     "writer": 10091
@@ -43,42 +43,42 @@
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift answer unseen",
-    "digest": "81f70370f9c4a0f4-364987a6889c5440",
+    "digest": "81f70370f9c4a0f4-a086916d85f6899e",
     "claim": "safe",
     "reason": "makeStream() is called without a value; its buffering policy is the default, which has no limit.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift answer unseen",
-    "digest": "0148854e9921acaa-364987a6889c5440",
+    "digest": "0148854e9921acaa-a086916d85f6899e",
     "claim": "precondition",
     "reason": "The session is the caller's, and URLSession stops when a task is asked of a session that was invalidated; Foundation tells no one whether a session is. The caller must hand over a session that still works. An exit test holds the boundary.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift answer unseen",
-    "digest": "cd72cf7c3592c336-364987a6889c5440",
+    "digest": "cd72cf7c3592c336-a086916d85f6899e",
     "claim": "safe",
     "reason": "resume() takes no value; the task is the one that session.dataTask made just above.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift answer unseen",
-    "digest": "52d7bfc00b2070e1-364987a6889c5440",
+    "digest": "52d7bfc00b2070e1-a086916d85f6899e",
     "claim": "safe",
     "reason": "makeAsyncIterator() takes no value, and results is read by this one iterator.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift answer unseen",
-    "digest": "fcf22eb441db9608-364987a6889c5440",
+    "digest": "fcf22eb441db9608-a086916d85f6899e",
     "claim": "safe",
     "reason": "cancel() takes no value, and a task may be cancelled in every state.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift answer unseen",
-    "digest": "6a9a18861a3e2015-364987a6889c5440",
+    "digest": "6a9a18861a3e2015-a086916d85f6899e",
     "claim": "safe",
     "reason": "The code is the constant .httpTooManyRedirects, a code that URLError holds.",
     "writer": 10091
@@ -106,84 +106,84 @@
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/URLRequest.swift hold unseen",
-    "digest": "989f9a9358a89310-a87e4b5ab1a3e76b",
+    "digest": "989f9a9358a89310-be4796553148e9c3",
     "claim": "safe",
     "reason": "Data copies an array of bytes of any length that is in memory already.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.Answer.swift init conversion",
-    "digest": "1f1243d7a94bf837-747396a474ac6726",
+    "digest": "1f1243d7a94bf837-72a252f9be540228",
     "claim": "safe",
     "reason": "The value is HTTP.Client.Network.chunk, the constant 16 * 1024.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.Answer.swift next precondition",
-    "digest": "c6b8f6187bdc69f2-e64e5e5794f30407",
+    "digest": "c6b8f6187bdc69f2-cb148bc8fb4e4ff7",
     "claim": "safe",
     "reason": "The capacity is HTTP.Client.Network.chunk, the constant 16 * 1024.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.Answer.swift next unseen",
-    "digest": "91d90cc85a0acb6c-e64e5e5794f30407",
+    "digest": "91d90cc85a0acb6c-cb148bc8fb4e4ff7",
     "claim": "safe",
     "reason": "output was made over this buffer in this function and nothing here puts another span in its place; the only call it is handed to, rest.read(into:), appends to it.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.Answer.swift next index",
-    "digest": "dbdef0eeaa50e093-e64e5e5794f30407",
+    "digest": "dbdef0eeaa50e093-cb148bc8fb4e4ff7",
     "claim": "safe",
     "reason": "count is what output.finalize(for: buffer) counted in this function, so it lies between 0 and the size of the buffer.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.Connection.swift send unseen",
-    "digest": "8f2905c81bc02dbe-c9d24d1be0eab49d",
+    "digest": "8f2905c81bc02dbe-86c308c649124895",
     "claim": "safe",
     "reason": "makeStream() is called without a value; its buffering policy is the default, which has no limit.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift deadline index",
-    "digest": "7c72020e5230b87f-5b81ef36759caf63",
+    "digest": "7c72020e5230b87f-e052af8166ff6837",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now; the timeout is under a century here, since deadline(after:on:) gives a longer one no end. An exit test holds the boundary.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
-    "digest": "90204d8ccf8d1abf-b660775d79ee4e79",
+    "digest": "90204d8ccf8d1abf-5319a9bd0997daf9",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now, and its sleep(until:tolerance:) must take it; deadline(after:on:) keeps it under a century. An exit test holds the boundary.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
-    "digest": "903d6d6fc137f7cd-b660775d79ee4e79",
+    "digest": "903d6d6fc137f7cd-5319a9bd0997daf9",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now, and its sleep(until:tolerance:) must take it; deadline(after:on:) keeps it under a century. An exit test holds the boundary.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift whole precondition",
-    "digest": "b18da74276de5b5b-c2a6b29770a46afa",
+    "digest": "b18da74276de5b5b-f44407dc23447668",
     "claim": "safe",
     "reason": "The condition of the while loop, body.count < most, has just held, and body is a local that only the body of the loop changes, so the count is above 0.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift reconnect call",
-    "digest": "de4f23932d3d7dd6-ec5df64d268b6617",
+    "digest": "de4f23932d3d7dd6-76203f39826e4063",
     "claim": "precondition",
     "reason": "InstantProtocol fixes duration(to:), which can neither throw nor return nothing. Both instants are of the caller's clock, whose own duration must hold their distance. An exit test holds the boundary.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift reconnect call",
-    "digest": "582dfaa5c937f70d-ec5df64d268b6617",
+    "digest": "582dfaa5c937f70d-76203f39826e4063",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the pause from now; the pause added is at most a century. An exit test holds the boundary.",
     "writer": 10091
@@ -218,23 +218,156 @@
   },
   {
     "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.swift heard call",
-    "digest": "00632a91bba485e6-f4de0330e6fd4dfe",
+    "digest": "c53cd735a318c3aa-6aecf574c2cbfed4",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the limit on silence from now; the guard above keeps the limit under a century. An exit test holds the boundary.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Throttle/HTTP.Client.Retry.swift response call",
-    "digest": "66506e23015bb8e2-a97bbd28086475f5",
+    "digest": "5351f745252d9400-9c43768ce2fb83dd",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant each delay from now; no delay is above the ceiling of the caller's backoff. Job 10969 shortens the waits that the standard library's clocks cannot name. An exit test holds the boundary.",
     "writer": 10091
   },
   {
     "place": "Sources/HTTP Client Throttle/HTTP.Client.swift limited call",
-    "digest": "6b5d7ba0d3db516c-0aadf32ae6884e16",
+    "digest": "6b5d7ba0d3db516c-fba3a6950f2c3a86",
     "claim": "precondition",
     "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant at which the limiter admits the next request. Job 10969 shortens the waits that the standard library's clocks cannot name. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift foundation call",
+    "digest": "476c79473cbe671b-8cd8e97398d72bcd",
+    "claim": "precondition",
+    "reason": "This hands the caller's session unchanged to answer(to:over:redirects:failing:) and takes over its condition: the session must not have been invalidated, which Foundation tells no one. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift foundation call",
+    "digest": "d6346c763fa625b4-8cd8e97398d72bcd",
+    "claim": "precondition",
+    "reason": "This hands the caller's session unchanged to answer(to:over:redirects:failing:) and takes over its condition: the session must not have been invalidated, which Foundation tells no one. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Network.Connection.swift sent call",
+    "digest": "aa12222168dd727e-3a8ecdb9da80eb3e",
+    "claim": "precondition",
+    "reason": "This hands its timeout and clock unchanged to within(_:clock:after:_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant the timeout from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
+    "digest": "b013e12602ec6c9c-5319a9bd0997daf9",
+    "claim": "precondition",
+    "reason": "This hands its timeout and clock unchanged to deadline(after:on:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant the timeout from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
+    "digest": "6b725c1021a87b93-5319a9bd0997daf9",
+    "claim": "precondition",
+    "reason": "This hands its timeout and clock unchanged to deadline(after:on:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant the timeout from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift whole call",
+    "digest": "65ad67cf19316de3-f44407dc23447668",
+    "claim": "precondition",
+    "reason": "This hands the caller's timeout and clock unchanged to within(_:clock:after:_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The clock must have an instant the timeout from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Streaming.swift network call",
+    "digest": "cce2c28732bd21b7-9e04b735cb7e311d",
+    "claim": "precondition",
+    "reason": "This hands the caller's timeout and clock unchanged to within(_:clock:after:_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The clock must have an instant the timeout from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Streaming.swift network call",
+    "digest": "b9c399fc080d3e82-9e04b735cb7e311d",
+    "claim": "precondition",
+    "reason": "This hands the caller's timeout and clock unchanged to within(_:clock:after:_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The clock must have an instant the timeout from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Streaming.swift network call",
+    "digest": "b9df259878c4bacb-9e04b735cb7e311d",
+    "claim": "precondition",
+    "reason": "This hands the caller's timeout and clock unchanged to within(_:clock:after:_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The clock must have an instant the timeout from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift next call",
+    "digest": "b1b49120500e175e-93a06a76c1f25694",
+    "claim": "precondition",
+    "reason": "This waits through the connection's heard(_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The clock given to the connection must have an instant the limit on silence from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift next call",
+    "digest": "73f7aed6c78e72d2-93a06a76c1f25694",
+    "claim": "precondition",
+    "reason": "This hands on to reconnect(because:) and takes over its condition: InstantProtocol fixes advanced(by:) and duration(to:), which can neither throw nor return nothing. The clock given to the connection must have an instant the pause from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift next call",
+    "digest": "ba83220e429aeec1-93a06a76c1f25694",
+    "claim": "precondition",
+    "reason": "This hands on to reconnect(because:) and takes over its condition: InstantProtocol fixes advanced(by:) and duration(to:), which can neither throw nor return nothing. The clock given to the connection must have an instant the pause from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift next call",
+    "digest": "6f34dae230cbb895-93a06a76c1f25694",
+    "claim": "precondition",
+    "reason": "This hands on to reconnect(because:) and takes over its condition: InstantProtocol fixes advanced(by:) and duration(to:), which can neither throw nor return nothing. The clock given to the connection must have an instant the pause from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift open call",
+    "digest": "69c2572cf86b1ebf-1d42737cbe49b46d",
+    "claim": "precondition",
+    "reason": "This waits through the connection's heard(_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The clock given to the connection must have an instant the limit on silence from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift open call",
+    "digest": "859d92b0f9c7b992-1d42737cbe49b46d",
+    "claim": "precondition",
+    "reason": "This hands on to reconnect(because:) and takes over its condition: InstantProtocol fixes advanced(by:) and duration(to:), which can neither throw nor return nothing. The clock given to the connection must have an instant the pause from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.Iterator.swift open call",
+    "digest": "d34e964a4b2aba7f-1d42737cbe49b46d",
+    "claim": "precondition",
+    "reason": "This hands on to reconnect(because:) and takes over its condition: InstantProtocol fixes advanced(by:) and duration(to:), which can neither throw nor return nothing. The clock given to the connection must have an instant the pause from now. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Throttle/HTTP.Client.swift limited call",
+    "digest": "fe066a9043cb5c2a-6a7368564f6d0396",
+    "claim": "precondition",
+    "reason": "This hands its limits and clock to limited(by:for:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant at which the limiter admits the next request. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Throttle/HTTP.Client.swift retrying call",
+    "digest": "7b3fdbea4bc79bf1-d1669c18d7a18af9",
+    "claim": "precondition",
+    "reason": "This hands its backoff and clock to Retry.response(to:_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant each delay from now; no delay is above the ceiling of the backoff. An exit test holds the boundary.",
+    "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Throttle/HTTP.Client.swift retrying call",
+    "digest": "9e5dd13fd70279db-d1669c18d7a18af9",
+    "claim": "precondition",
+    "reason": "This hands its backoff and clock to Retry.response(to:_:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant each delay from now; no delay is above the ceiling of the backoff. An exit test holds the boundary.",
     "writer": 10091
   }
 ]
