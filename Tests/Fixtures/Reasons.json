@@ -425,5 +425,12 @@
     "claim": "precondition",
     "reason": "This hands its timeout and clock unchanged to Upload.run(over:timeout:clock:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant the timeout from now. An exit test holds the boundary.",
     "writer": 10091
+  },
+  {
+    "place": "Sources/HTTP Client Network/HTTP.Client.Streaming.swift network call",
+    "digest": "d2ac5fa0f16ea95b-9e04b735cb7e311d",
+    "claim": "precondition",
+    "reason": "This hands the caller's timeout and clock unchanged to Connection.send(_:timeout:clock:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The clock must have an instant the timeout from now. An exit test holds the boundary.",
+    "writer": 10091
   }
 ]
