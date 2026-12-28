@@ -29,4 +29,6 @@
             }
         }
     }
+
+    extension HTTP.Client.Public.Error: Swift.Hashable {}
 #endif

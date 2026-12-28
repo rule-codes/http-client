@@ -11,4 +11,6 @@
             case address
         }
     }
+
+    extension Sitemap.Fetch.Error.Reason: Swift.Hashable {}
 #endif

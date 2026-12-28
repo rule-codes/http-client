@@ -129,4 +129,6 @@
             return error
         }
     }
+
+    extension WHATWG.HTML.Event.Source.Connection.Iterator: Swift.Sendable {}
 #endif

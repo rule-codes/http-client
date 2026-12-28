@@ -14,3 +14,6 @@ extension HTTP.Client.Redirect {
         public let method: IETF.RFC.`9110`.Method
     }
 }
+
+extension HTTP.Client.Redirect.Step: Swift.Equatable {}
+extension HTTP.Client.Redirect.Step: Swift.Hashable {}

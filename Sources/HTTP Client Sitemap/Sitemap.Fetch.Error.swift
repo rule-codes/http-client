@@ -7,4 +7,6 @@
             case unreadable(IETF.RFC.`3986`.URI, Reason)
         }
     }
+
+    extension Sitemap.Fetch.Error: Swift.Hashable {}
 #endif

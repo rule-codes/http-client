@@ -12,3 +12,6 @@ extension HTTP.Client.Redirect {
 }
 
 extension HTTP.Client.Redirect.Answer: Swift.Sendable where Content: Swift.Sendable {}
+
+extension HTTP.Client.Redirect.Answer: Swift.Equatable where Content: Swift.Equatable {}
+extension HTTP.Client.Redirect.Answer: Swift.Hashable where Content: Swift.Hashable {}

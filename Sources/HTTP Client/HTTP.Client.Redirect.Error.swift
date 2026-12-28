@@ -13,3 +13,5 @@ extension HTTP.Client.Redirect {
         case client(HTTP.Client.Error)
     }
 }
+
+extension HTTP.Client.Redirect.Error: Swift.Hashable {}

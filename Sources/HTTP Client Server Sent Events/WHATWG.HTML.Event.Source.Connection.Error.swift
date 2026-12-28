@@ -14,4 +14,6 @@
             case cancelled
         }
     }
+
+    extension WHATWG.HTML.Event.Source.Connection.Error: Swift.Hashable {}
 #endif
