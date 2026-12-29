@@ -75,7 +75,7 @@
         func heard<Value: Sendable, Failure: Swift.Error>(
             _ operation: @escaping @Sendable () async throws(Failure) -> Value
         ) async throws(Failure) -> Value? {
-            guard let silence, silence < HTTP.Client.century else { return try await operation() }
+            guard let silence else { return try await operation() }
             do throws(Clock.Interruption<Failure>) {
                 return try await clock.within(silence, operation)
             } catch {

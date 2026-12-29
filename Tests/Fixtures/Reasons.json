@@ -147,25 +147,18 @@
     "writer": 10091
   },
   {
-    "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift deadline index",
-    "digest": "7c72020e5230b87f-e052af8166ff6837",
+    "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
+    "digest": "8465a23a32057541-5dbd23df6d74701d",
     "claim": "precondition",
-    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now; the timeout is under a century here, since deadline(after:on:) gives a longer one no end. An exit test holds the boundary.",
-    "writer": 10091
+    "reason": "This hands its timeout to within(_:_:) of the clock. InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now, and its sleep(until:tolerance:) must take it; a timeout of a century or more has no deadline. An exit test holds the boundary.",
+    "writer": 10969
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
-    "digest": "90204d8ccf8d1abf-5319a9bd0997daf9",
+    "digest": "a35cc7c30445f954-5dbd23df6d74701d",
     "claim": "precondition",
-    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now, and its sleep(until:tolerance:) must take it; deadline(after:on:) keeps it under a century. An exit test holds the boundary.",
-    "writer": 10091
-  },
-  {
-    "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
-    "digest": "903d6d6fc137f7cd-5319a9bd0997daf9",
-    "claim": "precondition",
-    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now, and its sleep(until:tolerance:) must take it; deadline(after:on:) keeps it under a century. An exit test holds the boundary.",
-    "writer": 10091
+    "reason": "This waits until the deadline that deadline(in:) of the clock gives for the timeout. InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now, and its sleep(until:tolerance:) must take it; a timeout of a century or more has no deadline. An exit test holds the boundary.",
+    "writer": 10969
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift whole precondition",
@@ -218,24 +211,24 @@
   },
   {
     "place": "Sources/HTTP Client Server Sent Events/WHATWG.HTML.Event.Source.Connection.swift heard call",
-    "digest": "c53cd735a318c3aa-6aecf574c2cbfed4",
+    "digest": "f0b609f688ba48b6-dd7cc122362f402d",
     "claim": "precondition",
-    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the limit on silence from now; the guard above keeps the limit under a century. An exit test holds the boundary.",
-    "writer": 10091
+    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the limit on silence from now; within(_:_:) gives a limit of a century or more no deadline. An exit test holds the boundary.",
+    "writer": 10969
   },
   {
     "place": "Sources/HTTP Client Throttle/HTTP.Client.Retry.swift response call",
-    "digest": "5351f745252d9400-9c43768ce2fb83dd",
+    "digest": "a0b3eb9482ab97b0-6025a277802bef33",
     "claim": "precondition",
-    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant each delay from now; no delay is above the ceiling of the caller's backoff. Job 10969 shortens the waits that the standard library's clocks cannot name. An exit test holds the boundary.",
-    "writer": 10091
+    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant each delay from now; no delay waited for is above the ceiling of the caller's backoff or above a century. An exit test holds the boundary.",
+    "writer": 10969
   },
   {
     "place": "Sources/HTTP Client Throttle/HTTP.Client.swift limited call",
-    "digest": "6b5d7ba0d3db516c-fba3a6950f2c3a86",
+    "digest": "32c14cc3f027a68f-2e74f2bdb290aa9f",
     "claim": "precondition",
-    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant at which the limiter admits the next request. Job 10969 shortens the waits that the standard library's clocks cannot name. An exit test holds the boundary.",
-    "writer": 10091
+    "reason": "InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant at which the limiter admits the next request, or one a century from now where that is nearer. An exit test holds the boundary.",
+    "writer": 10969
   },
   {
     "place": "Sources/HTTP Client Foundation Integration/HTTP.Client.Streaming.foundation.swift foundation call",
@@ -260,17 +253,10 @@
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
-    "digest": "b013e12602ec6c9c-5319a9bd0997daf9",
+    "digest": "9cb8fa82de401b1c-3f20b8656b49a4e8",
     "claim": "precondition",
-    "reason": "This hands its timeout and clock unchanged to deadline(after:on:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant the timeout from now. An exit test holds the boundary.",
-    "writer": 10091
-  },
-  {
-    "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift within call",
-    "digest": "6b725c1021a87b93-5319a9bd0997daf9",
-    "claim": "precondition",
-    "reason": "This hands its timeout and clock unchanged to deadline(after:on:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant the timeout from now. An exit test holds the boundary.",
-    "writer": 10091
+    "reason": "This hands its timeout to deadline(in:) of the clock. InstantProtocol fixes advanced(by:), which can neither throw nor return nothing, so the caller's clock must have an instant the timeout from now, and its sleep(until:tolerance:) must take it; a timeout of a century or more has no deadline. An exit test holds the boundary.",
+    "writer": 10969
   },
   {
     "place": "Sources/HTTP Client Network/HTTP.Client.Network.swift whole call",
@@ -351,10 +337,10 @@
   },
   {
     "place": "Sources/HTTP Client Throttle/HTTP.Client.swift limited call",
-    "digest": "fe066a9043cb5c2a-6a7368564f6d0396",
+    "digest": "b065f8404b7685ab-39c24fdc64dc1022",
     "claim": "precondition",
-    "reason": "This hands its limits and clock to limited(by:for:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant at which the limiter admits the next request. An exit test holds the boundary.",
-    "writer": 10091
+    "reason": "This hands its limits and clock to limited(by:for:) and takes over its condition: InstantProtocol fixes advanced(by:), which can neither throw nor return nothing. The caller's clock must have an instant at which the limiter admits the next request, or one a century from now where that is nearer. An exit test holds the boundary.",
+    "writer": 10969
   },
   {
     "place": "Sources/HTTP Client Throttle/HTTP.Client.swift retrying call",

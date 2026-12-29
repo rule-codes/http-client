@@ -102,13 +102,6 @@
             return bytes
         }
 
-        private static func deadline<Timer: Clock.`Protocol`<Duration>>(
-            after timeout: Duration,
-            on clock: Timer
-        ) -> Clock.Deadline<Timer.Instant> {
-            timeout < HTTP.Client.century ? .at(clock.now.advanced(by: max(timeout, .zero))) : .never
-        }
-
         static func within<Value: Sendable>(
             _ timeout: Duration,
             clock: some Clock.`Protocol`<Duration>,
@@ -116,11 +109,11 @@
             _ operation: @escaping @Sendable () async throws(HTTP.Client.Error) -> Value
         ) async throws(HTTP.Client.Error) -> Value {
             do throws(Clock.Interruption<HTTP.Client.Error>) {
-                guard let sent else { return try await clock.within(deadline(after: timeout, on: clock), operation) }
+                guard let sent else { return try await clock.within(timeout, operation) }
                 return try await clock.within(
                     deadline: {
                         for await _ in sent { return .at(clock.now) }
-                        return deadline(after: timeout, on: clock)
+                        return clock.deadline(in: timeout)
                     },
                     work: operation
                 )
