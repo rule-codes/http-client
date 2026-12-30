@@ -260,27 +260,52 @@ extension IETF.RFC.`3986`.URI {
         guard case .registeredName(let template) = template, case .registeredName(let own)? = host, let scheme, let base
         else { throw .malformed }
         let labels = { (text: String) in text.split(separator: ".", omittingEmptySubsequences: false) }
-        let (wanted, given) = (labels(pattern), labels(own))
-        guard wanted.count == given.count else { throw .malformed }
-        var taken: [String: Substring] = [:]
-        for (part, label) in zip(wanted, given) {
-            if part.lowercased().hasPrefix("%7b"), part.lowercased().hasSuffix("%7d"), !label.isEmpty {
-                taken[part.lowercased()] = label
-            } else {
-                guard part.lowercased() == label.lowercased() else { throw .malformed }
-            }
-        }
+        guard let taken = Self.variables(of: labels(pattern), in: labels(own)) else { throw .malformed }
         var moved: [Substring] = []
         for part in labels(template) {
             guard part.hasPrefix("%") else {
                 moved.append(part)
                 continue
             }
-            guard let label = taken[part.lowercased()] else { throw .malformed }
-            moved.append(label)
+            guard let run = taken[part.lowercased()] else { throw .malformed }
+            moved += run
         }
         let rest = base.value.dropFirst(scheme.value.count + 3)
         return Self(unchecked: "\(scheme.value)://\(moved.joined(separator: "."))\(rest.drop(while: { $0 != ":" && $0 != "/" }))")
+    }
+
+    private static func variables(of pattern: [Substring], in labels: [Substring]) -> [String: ArraySlice<Substring>]? {
+        let width = labels.count + 1
+        var readings = [UInt8](repeating: 0, count: (pattern.count + 1) * width)
+        readings[0] = 1
+        let isVariable = { (part: Substring) in part.lowercased().hasPrefix("%7b") && part.lowercased().hasSuffix("%7d") }
+        for (row, part) in pattern.enumerated() {
+            let (above, below) = (row * width, (row + 1) * width)
+            if isVariable(part) {
+                var running: UInt8 = 0
+                for (index, label) in labels.enumerated() {
+                    running = label.isEmpty ? 0 : min(2, running + readings[above + index])
+                    readings[below + index + 1] = running
+                }
+            } else {
+                for (index, label) in labels.enumerated() where part.lowercased() == label.lowercased() {
+                    readings[below + index + 1] = readings[above + index]
+                }
+            }
+        }
+        guard readings[pattern.count * width + labels.count] == 1 else { return nil }
+        var taken: [String: ArraySlice<Substring>] = [:]
+        var end = labels.count
+        for (row, part) in pattern.enumerated().reversed() {
+            var start = end - 1
+            if isVariable(part) {
+                while readings[row * width + start] == 0 { start -= 1 }
+                let name = part.lowercased()
+                if taken[name] == nil { taken[name] = labels[start..<end] }
+            }
+            end = start
+        }
+        return taken
     }
 
     fileprivate func prefixed(by prefix: Host) throws(HTTP.Client.Error) -> Self {

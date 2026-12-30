@@ -194,6 +194,54 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.isEmpty)
         }
 
+        @Test(
+            .timeLimit(.minutes(1)),
+            arguments: [
+                (
+                    "//api.%7Benvironment%7D@upload.%7Benvironment%7D/a", "https://api.shop.example",
+                    "https://upload.shop.example/a"
+                ),
+                (
+                    "//api.%7Benvironment%7D@upload.%7Benvironment%7D/a", "https://api.shop.example.sandbox.example:8443",
+                    "https://upload.shop.example.sandbox.example:8443/a"
+                ),
+                (
+                    "//api.%7Benvironment%7D.example.com@upload.%7Benvironment%7D.example.net/a", "https://API.eu.shop.Example.com",
+                    "https://upload.eu.shop.example.net/a"
+                ),
+                (
+                    "//api.%7Bzone%7D.at.%7Bregion%7D@%7Bregion%7D.%7Bzone%7D/a", "https://api.one.two.at.north",
+                    "https://north.one.two/a"
+                ),
+                (
+                    "//%7Bzone%7D.%7Bregion%7D.example@%7Bregion%7D.%7Bzone%7D.example/a", "https://one.two.example",
+                    "https://two.one.example/a"
+                ),
+            ]
+        )
+        func `a variable takes one or more whole labels of the origin's host`(target: String, origin: String, sent: String) async throws {
+            let seen = Wrappers.Seen()
+            try await Wrappers.both(seen.client.origin(try IETF.RFC.`3986`.URI(origin)), Self.reference(target))
+            #expect(seen.all.map(\.target.reference) == [sent, sent])
+        }
+
+        @Test(
+            .timeLimit(.minutes(1)),
+            arguments: [
+                ("//api.%7Bzone%7D.%7Bregion%7D.example@%7Bregion%7D.%7Bzone%7D.example/a", "https://api.one.two.three.example"),
+                ("//api.%7Bzone%7D.at.%7Bregion%7D@%7Bregion%7D.%7Bzone%7D/a", "https://api.one.at.two.at.three"),
+                ("//api.%7Benvironment%7D@upload.%7Benvironment%7D/a", "https://api"),
+                ("//api.%7Benvironment%7D@upload.%7Benvironment%7D/a", "https://api.shop..example"),
+                ("//api.%7Benvironment%7D.example@upload.%7Benvironment%7D.example/a", "https://api.shop.other"),
+            ]
+        )
+        func `a host that the variables read in no way, or in more than one, is refused`(target: String, origin: String) async throws {
+            let seen = Wrappers.Seen()
+            let (client, request) = (seen.client.origin(try IETF.RFC.`3986`.URI(origin)), try Self.reference(target))
+            await #expect(throws: HTTP.Client.Error.malformed) { _ = try await client.send(request) }
+            #expect(seen.all.isEmpty)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))
