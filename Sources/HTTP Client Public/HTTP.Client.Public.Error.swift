@@ -6,7 +6,7 @@
 
     extension HTTP.Client.Public {
         // UNFROZEN: a list of refusal kinds that will grow
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
             case malformed
             case scheme
             case userinfo

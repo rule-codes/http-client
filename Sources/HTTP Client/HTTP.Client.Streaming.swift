@@ -3,7 +3,7 @@ public import HTTP
 public import IETF_RFC_9110
 
 extension HTTP.Client {
-    @frozen public struct Streaming: Sendable {
+    @frozen public struct Streaming {
         public let send:
             @Sendable (IETF.RFC.`9110`.Message.Request<[Byte]>) async throws(HTTP.Client.Error) ->
                 IETF.RFC.`9110`.Message.Response<HTTP.Client.Body>

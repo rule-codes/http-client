@@ -3,7 +3,7 @@
     public import Sitemap
 
     extension Sitemap.Fetch {
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
             case unreadable(IETF.RFC.`3986`.URI, Reason)
         }
     }

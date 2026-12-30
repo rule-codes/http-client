@@ -6,7 +6,7 @@
 
     extension WHATWG.HTML.Event.Source.Connection {
         // UNFROZEN: a list of failure kinds that will grow
-        public enum Error: Swift.Error, Equatable, Sendable {
+        public enum Error: Swift.Error, Equatable {
             case refused(WHATWG.HTML.Event.Source.Refusal)
 
             case failed(HTTP.Client.Redirect.Error)
