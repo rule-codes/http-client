@@ -55,6 +55,9 @@
             Self.record("HTTP.Client.prepared(knowing:)", expected: 4) {
                 Benchmark.consume(Self.client.prepared(knowing: { request, _ in request }))
             }
+            Self.record("HTTP.Client.authorized(wrapping:)", expected: 1) {
+                Benchmark.consume(Self.client.authorized(wrapping: { $0 }))
+            }
             Self.record("HTTP.Client.header(_:)", expected: 5) {
                 Benchmark.consume(Self.client.header(Self.field))
             }
@@ -154,6 +157,19 @@
             }
             Self.record("HTTP.Client.stream(_:)", expected: 1) {
                 do { Benchmark.consume(try await Self.client.stream(Self.request)) } catch {}
+            }
+        }
+
+        static let upload = IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>(
+            method: .put,
+            target: IETF.RFC.`9110`.Target(unchecked: "/a")
+        )
+
+        // CEILING: A client made from a send function uploads through the same send as `stream(_:)`, with its one allocation.
+        @Test(.timeLimit(.minutes(1)))
+        func `uploading`() {
+            Self.record("HTTP.Client.stream(uploading:)", expected: 1) {
+                do { Benchmark.consume(try await Self.client.stream(uploading: Self.upload)) } catch {}
             }
         }
     }

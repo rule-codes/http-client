@@ -62,6 +62,16 @@ extension HTTP.Client {
             return String(decoding: (response.content ?? []).map(\.bitPattern), as: UTF8.self)
         }
 
+        static func keyed(_ client: HTTP.Client) -> HTTP.Client {
+            client.authorized(wrapping: { inner in
+                HTTP.Client { request throws(HTTP.Client.Error) in
+                    var request = request
+                    request.headers.append(.init(name: .authorization, value: .init(unchecked: "Bearer secret")))
+                    return try await inner.send(request)
+                }
+            })
+        }
+
         @Test(.timeLimit(.minutes(1))) func `the key goes to the client's own origin and to no other host`() async throws {
             let key = try IETF.RFC.`6750`.Bearer(token: "secret")
             let origin = IETF.RFC.`3986`.URI(unchecked: "https://api.shop.example")
@@ -77,6 +87,9 @@ extension HTTP.Client {
                     request.headers.append(.init(name: .authorization, value: .init(unchecked: "Bearer secret")))
                     return request
                 }),
+                Self.keyed(Self.echo.origin(origin, and: [other])),
+                Self.keyed(Self.echo).origin(origin, and: [other]),
+                Self.keyed(counter.counting(Self.echo)).origin(origin, and: [other]),
             ]
             for client in clients {
                 #expect(try await Self.sent(by: client, to: "https://api.shop.example/next") == "Bearer secret https://api.shop.example/next")

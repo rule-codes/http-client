@@ -189,6 +189,14 @@ extension HTTP.Client {
 }
 
 extension HTTP.Client {
+    public func authorized(wrapping wrap: (Self) -> Self) -> Self {
+        var client = wrap(self)
+        client.keep(from: self)
+        return client
+    }
+}
+
+extension HTTP.Client {
     public func origin(_ origin: IETF.RFC.`3986`.URI, and others: [IETF.RFC.`3986`.URI] = [], prefix placement: HTTP.Client.Prefix = .written) -> Self {
         let own = ([origin] + others).compactMap(HTTP.Client.Redirect.origin(of:))
         var client = prepared { request throws(HTTP.Client.Error) in
