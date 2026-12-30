@@ -189,19 +189,11 @@
             return Depot.Events(chunks.map { chunk in chunk.map(\.bitPattern) }) { _ in .offline }
         }
 
-        static func response(writing output: Depot.Events) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
-            var content: [Byte] = []
-            do throws(Depot.Failure) {
-                for try await event in output {
-                    content += event.bytes.map(Byte.init(bitPattern:))
-                }
-            } catch {
-                throw .unprintable
-            }
-            return .init(
+        static func response(writing output: Depot.Events) async throws(HTTP.Router.Error) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+            .init(
                 status: .ok,
                 headers: [HTTP.Field(name: .contentType, value: .init(unchecked: "text/event-stream"))],
-                content: content
+                content: .init(output.map(\.bytes)) { _ in .unprintable }
             )
         }
     }
@@ -222,7 +214,7 @@
         static func of(_ events: [WHATWG.HTML.Event.Stream.Event]) -> Self {
             Self(
                 AsyncStream<[UInt8]> { continuation in
-                    for event in events { continuation.yield(event.bytes) }
+                    for event in events { continuation.yield(event.bytes.map(\.bitPattern)) }
                     continuation.finish()
                 }
             ) { (_: Never) -> Depot.Failure in }
