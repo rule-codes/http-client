@@ -44,7 +44,7 @@
 
     enum Depot {
 
-        typealias Events = WHATWG.HTML.Event.Stream.Events<Depot.Failure>
+        typealias Events = Async.Sequence.Witness<WHATWG.HTML.Event.Stream.Event, Depot.Failure>
 
         struct ID: LosslessStringConvertible, ExpressibleByStringLiteral, Hashable, Sendable {
             let description: String
@@ -187,7 +187,18 @@
             guard response.status == .ok, let chunks = response.content else {
                 throw .refused(response.status.code, "")
             }
-            return Depot.Events(chunks.map { chunk in chunk.map(\.bitPattern) }) { _ in .offline }
+            return Depot.Events {
+                var iterator = Async.Sequence.Failing(base: chunks) { _ in Depot.Failure.offline }.makeAsyncIterator()
+                var parser = WHATWG.HTML.Event.Stream.Parser()
+                var pending: ArraySlice<WHATWG.HTML.Event.Stream.Event> = []
+                return Depot.Events.Iterator { () async throws(Depot.Failure) in
+                    while pending.isEmpty {
+                        guard let chunk = try await iterator.next(isolation: #isolation) else { return nil }
+                        pending = parser.parse(chunk.map(\.bitPattern))[...]
+                    }
+                    return pending.popFirst()
+                }
+            }
         }
 
         static func response(writing output: Depot.Events) async throws(HTTP.Router.Error) -> HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>> {
@@ -209,18 +220,6 @@
     extension Depot.Parcels: HTTP.Interface {}
 
     extension Depot.API: HTTP.Interface {}
-
-    extension Depot.Events {
-
-        static func of(_ events: [WHATWG.HTML.Event.Stream.Event]) -> Self {
-            Self(
-                AsyncStream<[UInt8]> { continuation in
-                    for event in events { continuation.yield(event.bytes.map(\.bitPattern)) }
-                    continuation.finish()
-                }
-            ) { (_: Never) -> Depot.Failure in }
-        }
-    }
 
     extension Depot.API {
 
@@ -249,7 +248,7 @@
                         }
                     },
                     track: { input in
-                        .of([
+                        Depot.Events([
                             .init(type: "sorted", data: "\(input.id) at the depot", id: "1"),
                             .init(data: "\(input.id) on the van", id: "2"),
                         ])
