@@ -32,6 +32,7 @@ let package = Package(
         .trait(name: "Public", description: "A client that fetches public pages only, over a DNS resolver and the RFC 6890 ranges"),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/async-sequence", branch: "main"),
         .package(url: "https://github.com/rule-codes/http", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/http-router",
@@ -267,6 +268,7 @@ let package = Package(
             dependencies: [
                 .target(name: "HTTP Client"),
                 .target(name: "HTTP Client Interface"),
+                .product(name: "Async Sequence", package: "async-sequence", condition: .when(traits: ["Interface"])),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "HTTP Router", package: "http-router", condition: .when(traits: ["Interface"])),
                 .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["Interface"])),

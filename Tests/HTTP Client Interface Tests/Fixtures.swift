@@ -1,4 +1,5 @@
 #if Interface
+    import Async_Sequence
     import Byte
     import Coder
     import Either
@@ -189,7 +190,7 @@
             return Depot.Events(chunks.map { chunk in chunk.map(\.bitPattern) }) { _ in .offline }
         }
 
-        static func response(writing output: Depot.Events) async throws(HTTP.Router.Error) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+        static func response(writing output: Depot.Events) async throws(HTTP.Router.Error) -> HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>> {
             .init(
                 status: .ok,
                 headers: [HTTP.Field(name: .contentType, value: .init(unchecked: "text/event-stream"))],
