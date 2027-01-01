@@ -10,6 +10,7 @@
     import IETF_RFC_9110
     import Socket
     import Socket_Event
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension HTTP.Client {
@@ -17,7 +18,7 @@
     }
 
     extension HTTP.Client.Network {
-        @Suite(.timeLimit(.minutes(1))) struct Integration {
+        @Suite(.hang) struct Integration {
             @Test func `an address of an unknown version is an unsupported mechanism`() async throws {
                 let address = try IETF.RFC.`3986`.URI("http://[v1.fe80::a+en1]/")
                 await #expect(throws: HTTP.Client.Error.unsupportedAddressMechanism(versionFlag: "1")) {
@@ -136,7 +137,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test
             func `the answer comes before the body ends, and cancelling the reading task closes the connection`()
                 async throws
             {
@@ -303,10 +304,10 @@
                 struct Deadline: Clock.`Protocol` {
                     let asked: AsyncStream<Duration>.Continuation
                     let due: AsyncStream<Void>
-                    let now = ContinuousClock.now
+                    let now = Clock.Test().now
                     let minimumResolution = Duration.zero
 
-                    func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+                    func sleep(until deadline: Clock.Test.Instant, tolerance: Duration?) async throws {
                         asked.yield(now.duration(to: deadline))
                         for await _ in due { return }
                         throw CancellationError()

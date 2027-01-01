@@ -1,17 +1,19 @@
 #if Socket && os(Linux)
     import Byte
+    import Clock_Concurrency
     import Foundation
     import HTTP
     import HTTP_Client
     import IETF_RFC_9110
     import TLS
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import HTTP_Client_Network
 
     private typealias Network = HTTP.Client.HTTP_Client_Network::Network
 
-    @Suite(.timeLimit(.minutes(1))) struct `HTTP.Client.Network.Secure Tests` {
+    @Suite(.hang) struct `HTTP.Client.Network.Secure Tests` {
         struct Unavailable: Swift.Error {}
 
         static func openssl(_ arguments: [Swift.String], in folder: URL) throws -> (process: Foundation.Process, output: Pipe, ended: AsyncStream<Int32>) {
@@ -80,7 +82,7 @@
             defer { if server.isRunning { kill(server.processIdentifier, SIGKILL) } }
             let port = try Self.port(output.fileHandleForReading)
             let request = HTTP.Client.HTTP_Client_Network_Tests::Network.Integration.Local.get(port: port, path: "/", scheme: "https")
-            let clock = ContinuousClock()
+            let clock = Clock.Test()
 
             await #expect(throws: HTTP.Client.Error.unreachable) {
                 _ = try await Network.whole(request, at: nil, limit: 10, timeout: .seconds(50), clock: clock, trusting: TLS.Trust(anchors: []))
@@ -105,11 +107,11 @@
             let connection = try await Network.Connection.open(Network.Endpoint(target), sending: [], answering: .get, trusting: Self.root(in: folder))
             let line = "unread\n".utf8.map { Byte(bitPattern: $0) }
             kill(server.processIdentifier, SIGSTOP)
-            #expect(await connection.sent(line, within: .seconds(50), clock: ContinuousClock()))
+            #expect(await connection.sent(line, within: .seconds(50), clock: Clock.Test()))
             kill(server.processIdentifier, SIGKILL)
             for await _ in ended {}
             await connection.close()
-            #expect(await !connection.sent(line, within: .seconds(50), clock: ContinuousClock()))
+            #expect(await !connection.sent(line, within: .seconds(50), clock: Clock.Test()))
         }
     }
 #endif

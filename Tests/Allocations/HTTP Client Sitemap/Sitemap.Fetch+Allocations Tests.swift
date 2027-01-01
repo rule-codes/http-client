@@ -24,7 +24,7 @@
 
         // CEILING: Reading the one sitemap of a site: 1,071 of these are `Sitemap.URLSet.init(parsing:)` for the same bytes.
         // The other 13 make the two addresses that are asked, at 3 each, and read the two answers.
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Sitemap.Fetch.urls(of:) reads the one sitemap of a site`() async {
             Self.record("Sitemap.Fetch.urls(of:)", expected: 1084) {
                 do throws(Sitemap.Fetch.Error) {

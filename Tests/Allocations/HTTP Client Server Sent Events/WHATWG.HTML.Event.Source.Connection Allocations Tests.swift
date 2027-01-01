@@ -35,7 +35,7 @@
 
         // CEILING: Opening adds the source's fields to the request, sends it, reads the response's head and makes
         // the reader of its body.
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `opening a connection`() {
             Self.record("WHATWG.HTML.Event.Source.Connection.Iterator.next()", expected: 11) {
                 var iterator = Self.connection.makeAsyncIterator()

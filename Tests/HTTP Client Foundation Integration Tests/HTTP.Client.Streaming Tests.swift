@@ -7,9 +7,10 @@
     import HTTP_Client_Foundation_Integration
     import IETF_RFC_9110
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1))) struct `HTTP.Client.Streaming Tests` {
+    @Suite(.hang) struct `HTTP.Client.Streaming Tests` {
         final class Stub: URLProtocol {
             override static func canInit(with request: URLRequest) -> Bool { true }
 

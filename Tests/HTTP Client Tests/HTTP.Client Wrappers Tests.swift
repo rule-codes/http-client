@@ -5,6 +5,7 @@ import IETF_RFC_3986
 import IETF_RFC_6750
 import IETF_RFC_7617
 import IETF_RFC_9110
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -56,7 +57,7 @@ extension HTTP.Client.Wrappers {
     @Suite struct Unit {
         typealias Wrappers = HTTP.Client.Wrappers
 
-        @Test(.timeLimit(.minutes(1))) func `a client built from a send function streams the whole response as one chunk`() async throws {
+        @Test(.hang) func `a client built from a send function streams the whole response as one chunk`() async throws {
             let client = HTTP.Client.answered { _ in
                 Wrappers.Response(status: 201, content: Wrappers.Seen.bytes("abc"))
             }
@@ -69,7 +70,7 @@ extension HTTP.Client.Wrappers {
             #expect(chunks == [Wrappers.Seen.bytes("abc")])
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client built from a streaming client sends by joining the chunks`() async throws {
+        @Test(.hang) func `a client built from a streaming client sends by joining the chunks`() async throws {
             let client = HTTP.Client(
                 streaming: .answered { _ in
                     IETF.RFC.`9110`.Message.Response(
@@ -82,14 +83,14 @@ extension HTTP.Client.Wrappers {
             #expect(response.content == Wrappers.Seen.bytes("abc"))
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client pointed at an origin resolves an origin-form target against it, for send and for stream`() async throws {
+        @Test(.hang) func `a client pointed at an origin resolves an origin-form target against it, for send and for stream`() async throws {
             let seen = Wrappers.Seen()
             let client = seen.client.origin(try IETF.RFC.`3986`.URI("https://api.example.com"))
             try await Wrappers.both(client, Wrappers.get("/orders?limit=2"))
             #expect(seen.all.map(\.target.reference) == ["https://api.example.com/orders?limit=2", "https://api.example.com/orders?limit=2"])
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client pointed at an origin refuses a target that is an address of its own`() async throws {
+        @Test(.hang) func `a client pointed at an origin refuses a target that is an address of its own`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "secret")).origin(try IETF.RFC.`3986`.URI("https://api.example.com"))
             let foreign = Wrappers.get("https://elsewhere.example.org/orders")
@@ -98,7 +99,7 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client keeps an address at another origin it was told of, and no other`() async throws {
+        @Test(.hang) func `a client keeps an address at another origin it was told of, and no other`() async throws {
             let seen = Wrappers.Seen()
             let client = seen.client.origin(
                 try IETF.RFC.`3986`.URI("https://api.example.com"),
@@ -112,7 +113,7 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.count == 2)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `an upload of a prepared client sends the content its preparation gave`() async throws {
+        @Test(.hang) func `an upload of a prepared client sends the content its preparation gave`() async throws {
             let seen = Wrappers.Seen()
             let client = seen.client.prepared { request throws(HTTP.Client.Error) in
                 var request = request
@@ -130,7 +131,7 @@ extension HTTP.Client.Wrappers {
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 ("https://api.example.com", "//stream-/tail?from=a%20b", "https://stream-api.example.com/tail?from=a%20b"),
                 ("https://api.example.com:8443/v1", "//123./jobs", "https://123.api.example.com:8443/jobs"),
@@ -148,7 +149,7 @@ extension HTTP.Client.Wrappers {
             #expect(plain.all.count == 2)
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [("http://127.0.0.1:80", "//stream-/a"), ("https://a.example", "//b@c-/a"), ("https://a.example", "//c-:80/a")])
+        @Test(.hang, arguments: [("http://127.0.0.1:80", "//stream-/a"), ("https://a.example", "//b@c-/a"), ("https://a.example", "//c-:80/a")])
         func `a beginning that makes no host with the origin is refused`(origin: String, target: String) async throws {
             let seen = Wrappers.Seen()
             let (client, request) = (seen.client.origin(try IETF.RFC.`3986`.URI(origin)), try Self.reference(target))
@@ -157,7 +158,7 @@ extension HTTP.Client.Wrappers {
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 ("https://api.eu-1.example.com", "https://123.other.eu-1.example.com/jobs?a=b"),
                 ("https://API.eu-1.Example.com:8443/v1", "https://123.other.eu-1.example.com:8443/jobs?a=b"),
@@ -175,7 +176,7 @@ extension HTTP.Client.Wrappers {
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: ["https://elsewhere.eu-1.example.com", "https://api.eu-1.example.org", "https://api.example.com", "http://127.0.0.1:80"]
         )
         func `an origin that is not of the named form takes no host from it`(origin: String) async throws {
@@ -186,7 +187,7 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a host that asks for a label which the origin's form does not name is refused`() async throws {
+        @Test(.hang) func `a host that asks for a label which the origin's form does not name is refused`() async throws {
             let seen = Wrappers.Seen()
             let request = try Self.reference("//api.%7Bregion%7D.example.com@123.%7Bzone%7D.example.com/jobs")
             let client = seen.client.origin(try IETF.RFC.`3986`.URI("https://api.eu-1.example.com"))
@@ -195,7 +196,7 @@ extension HTTP.Client.Wrappers {
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 (
                     "//api.%7Benvironment%7D@upload.%7Benvironment%7D/a", "https://api.shop.example",
@@ -226,7 +227,7 @@ extension HTTP.Client.Wrappers {
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 ("//api.%7Bzone%7D.%7Bregion%7D.example@%7Bregion%7D.%7Bzone%7D.example/a", "https://api.one.two.three.example"),
                 ("//api.%7Bzone%7D.at.%7Bregion%7D@%7Bregion%7D.%7Bzone%7D/a", "https://api.one.at.two.at.three"),
@@ -242,7 +243,7 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
+        @Test(.hang) func `a client with a bearer token sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.bearer(try IETF.RFC.`6750`.Bearer(token: "t0ken"))
             let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Basic abc"))
@@ -250,14 +251,14 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.map { $0.headers[.authorization].map(\.text) } == [["Bearer t0ken"], ["Bearer t0ken"]])
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client given a token as text sends it as a bearer token, and refuses one that is none`() async throws {
+        @Test(.hang) func `a client given a token as text sends it as a bearer token, and refuses one that is none`() async throws {
             let seen = Wrappers.Seen()
             try await Wrappers.both(try seen.client.bearer(token: "t0ken"), Wrappers.get("/a"))
             #expect(seen.all.map { $0.headers[.authorization].map(\.text) } == [["Bearer t0ken"], ["Bearer t0ken"]])
             #expect(throws: IETF.RFC.`9110`.Field.Error.self) { _ = try seen.client.bearer(token: "a\r\nb") }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client with Basic credentials sets Authorization, in place of one the request has`() async throws {
+        @Test(.hang) func `a client with Basic credentials sets Authorization, in place of one the request has`() async throws {
             let seen = Wrappers.Seen()
             let client = try seen.client.basic(IETF.RFC.`7617`.Basic(userID: "api", password: "key-secret"))
             let theirs = IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: "Bearer abc"))
@@ -269,7 +270,7 @@ extension HTTP.Client.Wrappers {
             #expect(throws: IETF.RFC.`6750`.Bearer.Error.self) { _ = try IETF.RFC.`6750`.Bearer(token: "a\r\nb") }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client with a fixed header adds it, and keeps a header of that name that the request has`() async throws {
+        @Test(.hang) func `a client with a fixed header adds it, and keeps a header of that name that the request has`() async throws {
             let seen = Wrappers.Seen()
             let name = IETF.RFC.`9110`.Field.Name(unchecked: "X-Version")
             let client = seen.client.header(IETF.RFC.`9110`.Field(name: name, value: .init(unchecked: "2026-12")))
@@ -279,7 +280,7 @@ extension HTTP.Client.Wrappers {
             #expect(seen.all.map { $0.headers[name].map(\.text) } == [["2026-12"], ["2026-12"], ["mine"], ["mine"]])
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a preparation is told whether a request has no body, one in memory or a streamed one`() async throws {
+        @Test(.hang) func `a preparation is told whether a request has no body, one in memory or a streamed one`() async throws {
             let told = Wrappers.Told()
             let client = HTTP.Client.answered { _ in Wrappers.Response(status: .ok) }
                 .prepared(knowing: { request, presence in

@@ -5,6 +5,7 @@ import HTTP_Client_Fetch
 import IETF_RFC_3986
 import IETF_RFC_6750
 import IETF_RFC_9110
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 extension HTTP.Client {
@@ -13,7 +14,7 @@ extension HTTP.Client {
 
 extension HTTP.Client.Local {
     @Suite struct Unit {
-        @Test(.timeLimit(.minutes(1))) func `an in-process client hands the request to the answer and returns its response`() async throws {
+        @Test(.hang) func `an in-process client hands the request to the answer and returns its response`() async throws {
             let client = HTTP.Client.answered { request in
                 IETF.RFC.`9110`.Message.Response(status: 200, content: request.content.map { Array($0.reversed()) })
             }
@@ -32,7 +33,7 @@ extension HTTP.Client.Local {
 
 extension HTTP.Client {
     @Suite struct Bodies {
-        @Test(.timeLimit(.minutes(1))) func `a body of chunks, and a body wrapping it, give the chunks in order`() async throws {
+        @Test(.hang) func `a body of chunks, and a body wrapping it, give the chunks in order`() async throws {
             let chunks = ["ab", "c"].map { $0.utf8.map { Byte(bitPattern: $0) } }
             var given: [[Byte]] = []
             for try await chunk in HTTP.Client.Body(HTTP.Client.Body(chunks: chunks)) {
@@ -72,7 +73,7 @@ extension HTTP.Client {
             })
         }
 
-        @Test(.timeLimit(.minutes(1))) func `the key goes to the client's own origin and to no other host`() async throws {
+        @Test(.hang) func `the key goes to the client's own origin and to no other host`() async throws {
             let key = try IETF.RFC.`6750`.Bearer(token: "secret")
             let origin = IETF.RFC.`3986`.URI(unchecked: "https://api.shop.example")
             let other = IETF.RFC.`3986`.URI(unchecked: "https://files.shop.example")
@@ -100,11 +101,11 @@ extension HTTP.Client {
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a client that nothing prepared reaches every address`() async throws {
+        @Test(.hang) func `a client that nothing prepared reaches every address`() async throws {
             #expect(try await Self.sent(by: Self.echo, to: "https://elsewhere.example/a") == "none https://elsewhere.example/a")
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [("https://api.shop.example", IETF.RFC.`9110`.Target.asterisk), ("api.shop.example", IETF.RFC.`9110`.Target(unchecked: "/a"))])
+        @Test(.hang, arguments: [("https://api.shop.example", IETF.RFC.`9110`.Target.asterisk), ("api.shop.example", IETF.RFC.`9110`.Target(unchecked: "/a"))])
         func `a target that is no path, and an origin that is no address, are refused`(origin: String, target: IETF.RFC.`9110`.Target) async throws {
             let client = Self.echo.origin(IETF.RFC.`3986`.URI(unchecked: origin))
             await #expect(throws: HTTP.Client.Error.malformed) {
@@ -112,7 +113,7 @@ extension HTTP.Client {
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `an address of another host that no call was given is still refused`() async throws {
+        @Test(.hang) func `an address of another host that no call was given is still refused`() async throws {
             let client = Self.echo.origin(IETF.RFC.`3986`.URI(unchecked: "https://api.shop.example"))
             await #expect(throws: HTTP.Client.Error.self) {
                 _ = try await client.send(

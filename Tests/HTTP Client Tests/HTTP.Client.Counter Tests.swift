@@ -2,11 +2,12 @@ import Byte
 import HTTP
 import HTTP_Client
 import IETF_RFC_9110
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
 extension HTTP.Client {
-    @Suite(.timeLimit(.minutes(1))) struct `Counter Tests` {
+    @Suite(.hang) struct `Counter Tests` {
         @Test
         func `the counter counts every call and each Not Found and Not Modified, and starts again from zero at each tally`() async throws {
             let counter = HTTP.Client.Counter()

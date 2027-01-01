@@ -27,7 +27,7 @@
         }
         static let fetcher = HTTP.Client.Public(connect: { _ in site }, resolver: Resolver(), redirects: 4, size: 64, media: [.html])
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `public fetches`() throws {
             let page = try IETF.RFC.`3986`.URI("https://example.com/")
             Self.record("HTTP.Client.Public.init(connect:resolver:redirects:size:media:)", expected: 1) {

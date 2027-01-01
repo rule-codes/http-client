@@ -5,6 +5,7 @@
     import HTTP_Client
     import IETF_RFC_9110
     import Socket
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import HTTP_Client_Network
@@ -28,7 +29,7 @@
         func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws { throw CancellationError() }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `HTTP.Client.Network.Connection Tests` {
+    @Suite(.hang) struct `HTTP.Client.Network.Connection Tests` {
         typealias Local = HTTP.Client.HTTP_Client_Network_Tests::Network.Integration.Local
 
         typealias Upload = HTTP.Client.HTTP_Client_Network_Tests::Network.Upload
@@ -74,7 +75,7 @@
                 #expect(try await connection.next() == Upload.bytes("ok"))
                 #expect(try await connection.next() == nil)
                 #expect(try await connection.next() == nil)
-                #expect(await !connection.sent(Upload.bytes("more"), within: .seconds(10), clock: ContinuousClock()))
+                #expect(await !connection.sent(Upload.bytes("more"), within: .seconds(10), clock: Clock.Test()))
                 await #expect(throws: HTTP.Client.Error.unreachable) { _ = try await connection.answered() }
             }
         }
@@ -106,7 +107,7 @@
                 await Upload.drain(&connection, into: &received)
             } client: { port in
                 let connection = try await Self.open(port)
-                _ = await connection.send(Self.failing(once: gate), timeout: .seconds(10), clock: ContinuousClock())
+                _ = await connection.send(Self.failing(once: gate), timeout: .seconds(10), clock: Clock.Test())
                 _ = try await connection.answered()
                 let last = Task { await Self.read(connection).failure }
                 while await connection.trailers.isEmpty {}
@@ -123,7 +124,7 @@
                 await Upload.drain(&connection, into: &received)
             } client: { port in
                 let connection = try await Self.open(port)
-                let ended = await connection.send(Self.failing(once: gate), timeout: .seconds(10), clock: ContinuousClock())
+                let ended = await connection.send(Self.failing(once: gate), timeout: .seconds(10), clock: Clock.Test())
                 await connection.close()
                 open.yield()
                 var abandoned = 0
@@ -146,7 +147,7 @@
                     while try await connection.next() != nil {}
                 }
                 #expect(try await connection.next() == nil)
-                #expect(await !connection.sent(Upload.bytes("more"), within: .seconds(10), clock: ContinuousClock()))
+                #expect(await !connection.sent(Upload.bytes("more"), within: .seconds(10), clock: Clock.Test()))
             }
         }
 
@@ -161,7 +162,7 @@
             } client: { port in
                 let connection = try await Self.open(port)
                 let upload = Network.Upload(body: HTTP.Client.Body(pieces), trailers: [], length: nil)
-                let ended = await connection.send(upload, timeout: .seconds(10), clock: ContinuousClock())
+                let ended = await connection.send(upload, timeout: .seconds(10), clock: Clock.Test())
                 await connection.close()
                 for await _ in ended {}
                 var requests = records.makeAsyncIterator()
@@ -179,7 +180,7 @@
             } client: { port in
                 let connection = try await Self.open(port)
                 let body = HTTP.Client.Body { HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in throw .malformed } }
-                _ = await connection.send(Network.Upload(body: body, trailers: [], length: nil), timeout: .seconds(10), clock: ContinuousClock())
+                _ = await connection.send(Network.Upload(body: body, trailers: [], length: nil), timeout: .seconds(10), clock: Clock.Test())
                 var requests = records.makeAsyncIterator()
                 #expect(await requests.next()?.hasSuffix("\r\n\r\n") == true)
                 #expect(await connection.failure == .malformed)
@@ -200,7 +201,7 @@
                 let clock = Local.Deadline(asked: ask, due: due)
                 let body = HTTP.Client.Body(chunks: [[Byte](repeating: Byte(bitPattern: 0x61), count: 64 * 1024 * 1024)])
                 let ended = await connection.send(Network.Upload(body: body, trailers: [], length: nil), timeout: .seconds(10), clock: clock)
-                while await connection.sent([], within: .seconds(10), clock: ContinuousClock()) {}
+                while await connection.sent([], within: .seconds(10), clock: Clock.Test()) {}
                 if closing { await connection.close() } else { expire.yield() }
                 for await _ in ended { #expect(Bool(false), "the body did not fail") }
                 #expect(await connection.failure == nil)

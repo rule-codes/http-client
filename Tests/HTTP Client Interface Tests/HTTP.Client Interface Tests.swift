@@ -9,6 +9,7 @@
     import IETF_RFC_6750
     import IETF_RFC_9110
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import WHATWG_HTML
     import WHATWG_HTML_Server_Sent_Events
@@ -39,7 +40,7 @@
                 )
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a POST with a form body and a header runs over the client`() async throws {
+            @Test(.hang) func `a POST with a form body and a header runs over the client`() async throws {
                 let seen = Seen()
                 let parcel = try await Self.depot(seen: seen).parcels.create(.init(label: "tea", weight: 2), key: "k7")
                 #expect(parcel == Depot.Parcel(id: "k7", label: "tea", weight: 2))
@@ -49,20 +50,20 @@
                 #expect(seen.all.map { $0.headers[.idempotencyKey].map(\.text) } == [["k7"]])
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a GET with a typed segment and a query runs over the client`() async throws {
+            @Test(.hang) func `a GET with a typed segment and a query runs over the client`() async throws {
                 let seen = Seen()
                 let parcel = try await Self.depot(seen: seen).parcels.retrieve(id: "p1", expand: ["label"])
                 #expect(parcel == Depot.Parcel(id: "p1", label: "books (expanded)", weight: 3))
                 #expect(seen.all.map(\.target.reference) == ["/parcels/p1?expand%5B0%5D=label"])
             }
 
-            @Test(.timeLimit(.minutes(1))) func `an operation without output and an operation of the parent run over the client`() async throws {
+            @Test(.hang) func `an operation without output and an operation of the parent run over the client`() async throws {
                 let depot = Self.depot()
                 try await depot.parcels.cancel(id: "p1")
                 try await depot.ping()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a refusal of the implementation is the failure of the call`() async throws {
+            @Test(.hang) func `a refusal of the implementation is the failure of the call`() async throws {
                 let depot = Self.depot()
                 await #expect(throws: Depot.Failure.refused(404, "no parcel p9")) { try await depot.parcels.cancel(id: "p9") }
                 await #expect(throws: Depot.Failure.refused(422, "weight")) {
@@ -70,13 +71,13 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `an error of the client is the unreachable failure of the interface`() async throws {
+            @Test(.hang) func `an error of the client is the unreachable failure of the interface`() async throws {
                 let depot = Depot.API(over: HTTP.Client { _ throws(HTTP.Client.Error) in throw .unreachable })
                 await #expect(throws: Depot.Failure.offline) { try await depot.ping() }
                 await #expect(throws: Depot.Failure.offline) { _ = try await depot.parcels.track(id: "p1") }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a streamed operation over the answering function is read as its events`() async throws {
+            @Test(.hang) func `a streamed operation over the answering function is read as its events`() async throws {
                 var events: [WHATWG.HTML.Event.Stream.Event] = []
                 for try await event in try await Self.depot().parcels.track(id: "p1") {
                     events.append(event)
@@ -86,7 +87,7 @@
                 #expect(events.map(\.id?.rawValue) == ["1", "2"])
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a streamed answer is read chunk by chunk: an event is read before the next chunk exists`() async throws {
+            @Test(.hang) func `a streamed answer is read chunk by chunk: an event is read before the next chunk exists`() async throws {
                 let (chunks, feed) = AsyncStream<[Byte]>.makeStream()
                 let client = HTTP.Client(
                     streaming: .answered { _ in
@@ -104,7 +105,7 @@
                 #expect(try await events.next() == nil)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a stream that breaks ends the events with the failure of the interface`() async throws {
+            @Test(.hang) func `a stream that breaks ends the events with the failure of the interface`() async throws {
                 let client = HTTP.Client(
                     streaming: .answered { _ in
                         IETF.RFC.`9110`.Message.Response(
@@ -127,7 +128,7 @@
                 await #expect(throws: Depot.Failure.offline) { _ = try await events.next() }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a request addressed to another origin goes without the client's key`() async throws {
+            @Test(.hang) func `a request addressed to another origin goes without the client's key`() async throws {
                 let seen = Seen()
                 let client = try HTTP.Client.answered { request in
                     seen.requests.withLock { $0.append(request) }
@@ -142,7 +143,7 @@
                 #expect(seen.all.map { $0.headers[.authorization].map(\.text) } == [[], ["Bearer t0ken"]])
             }
 
-            @Test(.timeLimit(.minutes(1))) func `the wrappers apply to an interface: origin and bearer token reach the answering function`() async throws {
+            @Test(.hang) func `the wrappers apply to an interface: origin and bearer token reach the answering function`() async throws {
                 let seen = Seen()
                 let implementation = Depot.API.holding(Self.stored)
                 let client = try HTTP.Client.answered { request in

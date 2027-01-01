@@ -5,6 +5,7 @@
     import HTTP_Client
     import HTTP_Client_Foundation_Integration
     import IETF_RFC_9110
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension HTTP.Client {
@@ -46,7 +47,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `the client sends the request and gives the whole answer, a 404 included`() async throws {
+            @Test(.hang) func `the client sends the request and gives the whole answer, a 404 included`() async throws {
                 let client = HTTP.Client.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                 var request = Self.get("/echo")
                 request.method = .post
@@ -63,7 +64,7 @@
                 #expect(missing.content.map(Self.text) == "gone")
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a streamed answer: status and headers, then the body whole and in order`() async throws {
+            @Test(.hang) func `a streamed answer: status and headers, then the body whole and in order`() async throws {
                 let response = try await HTTP.Client.Streaming.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                     .send(Self.get("/stream"))
                 #expect(response.status.code == 200)
@@ -73,7 +74,7 @@
                 #expect(failure == nil)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a body that breaks after it began fails the reader with interrupted`() async throws {
+            @Test(.hang) func `a body that breaks after it began fails the reader with interrupted`() async throws {
                 let response = try await HTTP.Client.Streaming.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                     .send(Self.get("/broken"))
                 let (bytes, failure) = await Self.read(response.content)
@@ -81,7 +82,7 @@
                 #expect(failure == .interrupted)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a request that fails before the answer is unreachable`() async {
+            @Test(.hang) func `a request that fails before the answer is unreachable`() async {
                 await #expect(throws: HTTP.Client.Error.unreachable) {
                     _ = try await HTTP.Client.Streaming.foundation(relativeTo: Self.base, session: Stub.session, timeout: .seconds(10))
                         .send(Self.get("/unreachable"))
@@ -92,7 +93,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `the answer comes before the body ends, and cancelling the reading task stops the request`() async {
                 let (arrived, first) = AsyncStream<Void>.makeStream()
                 let reader = Task { () async -> (bytes: [Byte], failure: HTTP.Client.Error?) in

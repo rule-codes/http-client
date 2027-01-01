@@ -53,7 +53,8 @@
             }
         }
 
-        @Test func `an answer that is not read holds the server back`() async throws {
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/429"))
+        func `an answer that is not read holds the server back`() async throws {
             let total = 64 * 1024 * 1024
             let sent = HTTP.Client.Network.Upload.Sent()
             try await HTTP.Client.Network.Upload.serve { connection in

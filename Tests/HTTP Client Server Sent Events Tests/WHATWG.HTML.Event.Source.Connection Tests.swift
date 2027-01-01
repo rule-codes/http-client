@@ -7,6 +7,7 @@
     import HTTP_Client_Server_Sent_Events
     import IETF_RFC_9110
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import WHATWG_HTML
     import WHATWG_HTML_Server_Sent_Events
@@ -28,7 +29,7 @@
         func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws { throw CancellationError() }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `WHATWG.HTML.Event.Source.Connection Tests` {}
+    @Suite(.hang) struct `WHATWG.HTML.Event.Source.Connection Tests` {}
 
     extension `WHATWG.HTML.Event.Source.Connection Tests` {
         typealias Connection = WHATWG.HTML.Event.Source.Connection

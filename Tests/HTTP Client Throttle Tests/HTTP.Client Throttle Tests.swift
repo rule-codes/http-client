@@ -9,6 +9,7 @@
     import IETF_RFC_9110
     import Throttle
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Ending: Clock.`Protocol` {
@@ -83,7 +84,7 @@
         @Suite struct Unit {
             typealias Paced = HTTP.Client.Paced
 
-            @Test(.timeLimit(.minutes(1))) func `a client under a rate sends at once within the limit, and the next request at the instant the limit allows`() async throws {
+            @Test(.hang) func `a client under a rate sends at once within the limit, and the next request at the instant the limit allows`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.ok])
                 let client = server.client.limited(to: [try Throttle(2, per: .seconds(1))], clock: clock)
@@ -98,7 +99,7 @@
                 #expect(server.count == 3)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `an upload under a rate is admitted before it is sent`() async throws {
+            @Test(.hang) func `an upload under a rate is admitted before it is sent`() async throws {
                 let server = Paced.Server([Paced.ok])
                 let client = server.client.limited(to: [try Throttle(1, per: .seconds(1))], clock: Clock.Test())
                 let request = IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>(
@@ -109,7 +110,7 @@
                 #expect(server.count == 1)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a streamed request and an upload wait for the rate as a whole request does`() async throws {
+            @Test(.hang) func `a streamed request and an upload wait for the rate as a whole request does`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.ok])
                 let client = server.client.limited(to: [try Throttle(1, per: .seconds(1))], clock: clock)
@@ -126,7 +127,7 @@
                 #expect(server.count == 3)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a request that waits for the rate and is cancelled fails as interrupted and is not sent`() async throws {
+            @Test(.hang) func `a request that waits for the rate and is cancelled fails as interrupted and is not sent`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.ok])
                 let client = server.client.limited(to: [try Throttle(1, per: .seconds(1))], clock: clock)
@@ -138,7 +139,7 @@
                 #expect(server.count == 1)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a refused request is sent again after the backoff, which doubles, until it is answered`() async throws {
+            @Test(.hang) func `a refused request is sent again after the backoff, which doubles, until it is answered`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.busy, Paced.busy, Paced.ok])
                 let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: clock)
@@ -155,7 +156,7 @@
                 #expect(server.count == 3)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `after the limit of retries the refusal is the response`() async throws {
+            @Test(.hang) func `after the limit of retries the refusal is the response`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.busy])
                 let client = server.client.retrying(limit: 2, backoff: try Paced.backoff(), clock: clock)
@@ -166,7 +167,7 @@
                 #expect(server.count == 3)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `Retry-After in seconds is the wait, in place of the backoff`() async throws {
+            @Test(.hang) func `Retry-After in seconds is the wait, in place of the backoff`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.busy(retryAfter: "5"), Paced.ok])
                 let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: clock)
@@ -178,14 +179,14 @@
                 #expect(server.count == 2)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `Retry-After longer than the ceiling of the backoff is not waited for`() async throws {
+            @Test(.hang) func `Retry-After longer than the ceiling of the backoff is not waited for`() async throws {
                 let server = Paced.Server([Paced.busy(retryAfter: "3600"), Paced.ok])
                 let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: Clock.Test())
                 #expect(try await client.send(Paced.request(.get)).status.code == 429)
                 #expect(server.count == 1)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `Retry-After as a date in a refusal with no Date field is read as absent`() async throws {
+            @Test(.hang) func `Retry-After as a date in a refusal with no Date field is read as absent`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.busy(retryAfter: "Thu, 10 Dec 2026 21:00:00 GMT"), Paced.ok])
                 let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: clock)
@@ -194,7 +195,7 @@
                 #expect(try await task.value.status == .ok)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `Retry-After as a date is waited for, from the Date field of the refusal`() async throws {
+            @Test(.hang) func `Retry-After as a date is waited for, from the Date field of the refusal`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.busy(retryAfter: "Thu, 10 Dec 2026 21:00:05 GMT", date: "Thu, 10 Dec 2026 21:00:00 GMT"), Paced.ok])
                 let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: clock)
@@ -206,7 +207,7 @@
                 #expect(server.count == 2)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a server error is retried for an idempotent method and for a request with an idempotency key, and for no other`() async throws {
+            @Test(.hang) func `a server error is retried for an idempotent method and for a request with an idempotency key, and for no other`() async throws {
                 let key = IETF.RFC.`9110`.Field(name: .init(unchecked: "Idempotency-Key"), value: .init(unchecked: "k1"))
                 for (request, sent) in [(Paced.request(.get), 2), (Paced.request(.post, headers: [key]), 2), (Paced.request(.post), 1)] {
                     let clock = Clock.Test()
@@ -219,7 +220,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a refused stream is asked for again, and the stream that is answered is the response`() async throws {
+            @Test(.hang) func `a refused stream is asked for again, and the stream that is answered is the response`() async throws {
                 let clock = Clock.Test()
                 let server = Paced.Server([Paced.busy, Response(status: .ok, content: [Byte(bitPattern: 7)])])
                 let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: clock)
@@ -235,7 +236,7 @@
                 #expect(server.count == 2)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a request that waits to be sent again and is cancelled fails as interrupted`() async throws {
+            @Test(.hang) func `a request that waits to be sent again and is cancelled fails as interrupted`() async throws {
                 let server = Paced.Server([Paced.busy])
                 let client = server.client.retrying(limit: 3, backoff: try Paced.backoff(), clock: Clock.Test())
                 let task = Task.immediate { @MainActor in try await client.send(Paced.request(.get)) }
@@ -258,14 +259,14 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a wait for a retry or a rate may end at the last instant of its clock, and no later`() async throws {
+            @Test(.hang) func `a wait for a retry or a rate may end at the last instant of its clock, and no later`() async throws {
                 #expect(try await Self.waited(.seconds(1), limited: false) == .interrupted)
                 #expect(try await Self.waited(.seconds(1), limited: true) == .interrupted)
                 await #expect(processExitsWith: .failure) { _ = try await Self.waited(.seconds(1) + Swift.Duration(attoseconds: 1), limited: false) }
                 await #expect(processExitsWith: .failure) { _ = try await Self.waited(.seconds(1) + Swift.Duration(attoseconds: 1), limited: true) }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `an error of the client is not retried`() async throws {
+            @Test(.hang) func `an error of the client is not retried`() async throws {
                 let calls = Atomic<Int>(0)
                 let client = HTTP.Client { _ throws(HTTP.Client.Error) in
                     calls.add(1, ordering: .sequentiallyConsistent)

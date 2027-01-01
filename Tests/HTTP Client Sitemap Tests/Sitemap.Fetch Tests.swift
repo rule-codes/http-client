@@ -6,6 +6,7 @@
     import IETF_RFC_9110
     import Sitemap
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import HTTP_Client_Sitemap
@@ -46,7 +47,7 @@
 
         static let origin = IETF.RFC.`3986`.URI(unchecked: "https://example.com")
 
-        @Suite(.timeLimit(.minutes(1)))
+        @Suite(.hang)
         struct Unit {
             @Test
             func `a Sitemap line of robots.txt names the sitemaps`() async throws {

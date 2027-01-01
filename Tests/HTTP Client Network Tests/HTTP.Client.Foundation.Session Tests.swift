@@ -12,10 +12,11 @@
     import Socket
     import Socket_Event
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension HTTP.Client.Network {
-        @Suite(.timeLimit(.minutes(1))) struct Session {
+        @Suite(.hang) struct Session {
             typealias Local = HTTP.Client.Network.Integration.Local
 
             final class Causes: Sendable {

@@ -101,6 +101,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/tls", branch: "main"),
         .package(url: "https://github.com/rule-codes/stream", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -287,6 +288,7 @@ let package = Package(
                 .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Interface"])),
                 .product(name: "Parser", package: "parser", condition: .when(traits: ["Interface"])),
                 .product(name: "Serializer", package: "serializer", condition: .when(traits: ["Interface"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -301,6 +303,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["ServerSentEvents"])),
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["ServerSentEvents"])),
                 .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["ServerSentEvents"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["ServerSentEvents"])),
             ]
         ),
         .testTarget(
@@ -313,6 +316,7 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Sitemap", package: "sitemap", condition: .when(traits: ["Sitemap"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -327,6 +331,7 @@ let package = Package(
                 .product(name: "Throttle", package: "throttle", condition: .when(traits: ["Throttle"])),
                 .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["Throttle"])),
                 .product(name: "Clock Throttle", package: "clock", condition: .when(traits: ["Throttle"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -341,6 +346,7 @@ let package = Package(
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -351,6 +357,7 @@ let package = Package(
                 .product(name: "HTTP", package: "http"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -367,6 +374,7 @@ let package = Package(
                 .product(name: "IETF RFC 6761", package: "ietf-rfc-6761", condition: .when(traits: ["Public"])),
                 .product(name: "IP Address", package: "ip-address", condition: .when(traits: ["Public"])),
                 .product(name: "Domain Name System", package: "domain-name-system", condition: .when(traits: ["Public"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -399,6 +407,7 @@ let package = Package(
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "Stream", package: "stream", condition: .when(platforms: network, traits: ["Socket"])),
                 .product(name: "TLS", package: "tls", condition: .when(platforms: network, traits: ["Socket"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

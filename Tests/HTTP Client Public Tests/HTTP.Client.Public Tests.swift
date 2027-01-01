@@ -9,12 +9,13 @@
     import IETF_RFC_3986
     import IETF_RFC_6761
     import IETF_RFC_9110
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import HTTP_Client_Public
 
     extension HTTP.Client.Public {
-        @Suite(.timeLimit(.minutes(1))) struct Unit {}
+        @Suite(.hang) struct Unit {}
     }
 
     extension HTTP.Client.Public.Unit {

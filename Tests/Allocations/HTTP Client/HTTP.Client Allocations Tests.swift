@@ -136,7 +136,7 @@
 
         // CEILING: One allocation is the array of addresses that the answer returns. The rest is memory that the
         // runtime takes for the frames of the async calls.
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `following`() throws {
             let request = Request(method: .get, target: .resource(try IETF.RFC.`3986`.URI("https://example.com/a")))
             let redirect = HTTP.Client.Redirect(limit: 1)
@@ -150,7 +150,7 @@
 
         static let streamed = HTTP.Client(streaming: streaming)
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `sending`() {
             Self.record("HTTP.Client.send(_:)", expected: 1) {
                 do { Benchmark.consume(try await Self.client.send(Self.request)) } catch {}
@@ -166,7 +166,7 @@
         )
 
         // CEILING: A client made from a send function uploads through the same send as `stream(_:)`, with its one allocation.
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `uploading`() {
             Self.record("HTTP.Client.stream(uploading:)", expected: 1) {
                 do { Benchmark.consume(try await Self.client.stream(uploading: Self.upload)) } catch {}

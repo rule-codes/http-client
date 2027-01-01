@@ -1,6 +1,7 @@
 import Byte
 import HTTP
 import HTTP_Client
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -11,7 +12,7 @@ extension HTTP.Client {
 }
 
 extension HTTP.Client.Buffering {
-    @Suite(.timeLimit(.minutes(1))) struct Test {
+    @Suite(.hang) struct Test {
         final class Sender: Sendable {
             // SAFETY: a lock, because the buffer's closures cannot await; each access appends or reads.
             let calls = Mutex<[String]>([])

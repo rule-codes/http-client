@@ -2,6 +2,7 @@ import Byte
 import HTTP
 import HTTP_Client
 import IETF_RFC_9110
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 extension HTTP.Client.Streaming {
@@ -30,7 +31,7 @@ extension HTTP.Client.Streaming {
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a streamed answer read through the in-process client: status, headers, then the chunks in order and whole`()
+        @Test(.hang) func `a streamed answer read through the in-process client: status, headers, then the chunks in order and whole`()
             async throws
         {
             let events = ["data: one\n\n", "data: two\n\n", "", "data: three\n\n"].map(Self.bytes)
@@ -49,7 +50,7 @@ extension HTTP.Client.Streaming {
             #expect(failure == nil)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a body made from a server's async sequence gives that sequence's chunks`() async throws {
+        @Test(.hang) func `a body made from a server's async sequence gives that sequence's chunks`() async throws {
             let (stream, continuation) = AsyncStream<[Byte]>.makeStream()
             let client = HTTP.Client.Streaming.answered { _ in
                 IETF.RFC.`9110`.Message.Response(status: .ok, content: HTTP.Client.Body(stream))
@@ -64,7 +65,7 @@ extension HTTP.Client.Streaming {
             #expect(failure == nil)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a failure in the middle of the body reaches the reader as HTTP.Client.Error, after the chunks before it`()
+        @Test(.hang) func `a failure in the middle of the body reaches the reader as HTTP.Client.Error, after the chunks before it`()
             async throws
         {
             let client = HTTP.Client.Streaming.answered { _ in
@@ -86,10 +87,12 @@ extension HTTP.Client.Streaming {
             #expect(failure == .interrupted)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `cancelling the reading task ends the body that the answer is producing`() async {
             let (arrived, first) = AsyncStream<Void>.makeStream()
             let (ended, end) = AsyncStream<Void>.makeStream()
+            let (silence, never) = AsyncStream<Void>.makeStream()
+            defer { never.finish() }
             let client = HTTP.Client.Streaming.answered { _ in
                 IETF.RFC.`9110`.Message.Response(
                     status: .ok,
@@ -100,13 +103,9 @@ extension HTTP.Client.Streaming {
                                 sent = true
                                 return Self.bytes("first")
                             }
-                            do {
-                                try await Task.sleep(for: .seconds(3600))
-                            } catch {
-                                end.yield()
-                                throw .interrupted
-                            }
-                            return nil
+                            for await _ in silence {}
+                            end.yield()
+                            throw .interrupted
                         }
                     }
                 )
