@@ -1,4 +1,5 @@
 #if Interface
+    import Async_Sequence
     import Byte
     import HTTP
     import HTTP_Client
@@ -126,6 +127,42 @@
                 var events = try await Depot.API(over: client).parcels.track(id: "p1").makeAsyncIterator()
                 #expect(try await events.next()?.data == "one")
                 await #expect(throws: Depot.Failure.offline) { _ = try await events.next() }
+            }
+
+            static func echoing() -> HTTP.Client {
+                HTTP.Client(
+                    streaming: HTTP.Client.Streaming(
+                        send: { _ throws(HTTP.Client.Error) in throw .unreachable },
+                        upload: { request throws(HTTP.Client.Error) in IETF.RFC.`9110`.Message.Response(status: .ok, content: request.content) }
+                    )
+                )
+            }
+
+            static func upload(
+                _ content: Async.Sequence.Witness<[Byte], HTTP.Router.Error>
+            ) -> HTTP.Message.Request<Async.Sequence.Witness<[Byte], HTTP.Router.Error>> {
+                .init(method: .post, target: .init(unchecked: "/"), content: content)
+            }
+
+            @Test(.hang) func `an upload of an interface is sent and answered piece by piece`() async throws {
+                let (pieces, piece) = AsyncStream<[Byte]>.makeStream()
+                let content = Async.Sequence.Witness<[Byte], HTTP.Router.Error> {
+                    var iterator = pieces.makeAsyncIterator()
+                    return .init { () async throws(HTTP.Router.Error) -> [Byte]? in await iterator.next(isolation: #isolation) }
+                }
+                var answers = try #require(try await Self.echoing().stream(uploading: Self.upload(content)).content).makeAsyncIterator()
+                for text in ["one", "two"] {
+                    piece.yield(bytes(text))
+                    #expect(try await answers.next() == bytes(text))
+                }
+                piece.finish()
+                #expect(try await answers.next() == nil)
+            }
+
+            @Test(.hang) func `an upload whose piece cannot be written is malformed`() async throws {
+                let content = Async.Sequence.Witness<[Byte], HTTP.Router.Error> { .init { () async throws(HTTP.Router.Error) -> [Byte]? in throw .unprintable } }
+                var answers = try #require(try await Self.echoing().stream(uploading: Self.upload(content)).content).makeAsyncIterator()
+                await #expect(throws: HTTP.Client.Error.malformed) { _ = try await answers.next() }
             }
 
             @Test(.hang) func `a request addressed to another origin goes without the client's key`() async throws {

@@ -217,6 +217,9 @@ let package = Package(
             name: "HTTP Client Interface",
             dependencies: [
                 .target(name: "HTTP Client"),
+                .product(name: "Async Sequence", package: "async-sequence", condition: .when(traits: ["Interface"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Interface"])),
+                .product(name: "Either", package: "either", condition: .when(traits: ["Interface"])),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Interface"])),
                 .product(name: "HTTP Router Interface", package: "http-router", condition: .when(traits: ["Interface"])),
                 .product(name: "HTTP Router", package: "http-router", condition: .when(traits: ["Interface"])),
