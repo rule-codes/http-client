@@ -4,7 +4,7 @@ public import HTTP
 package import IETF_RFC_9110
 
 extension HTTP.Client {
-    @frozen public struct Body: Sendable {
+    @frozen public struct Body {
         let make: @Sendable () -> HTTP.Client.Reader
 
         public let iteration: HTTP.Client.Body.Iteration
