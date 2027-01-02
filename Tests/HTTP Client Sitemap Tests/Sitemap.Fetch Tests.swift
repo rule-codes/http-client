@@ -16,7 +16,7 @@
     extension `Sitemap.Fetch Tests` {
         typealias Response = IETF.RFC.`9110`.Message.Response<[Byte]>
 
-        static func bytes(_ text: String) -> [Byte] { text.utf8.map { Byte(bitPattern: $0) } }
+        static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
         static func urlset(_ entries: String...) -> String {
             #"<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">"#

@@ -112,7 +112,7 @@
         static let untilClose = ["HTTP/1.1 200 OK\r\n\r\nhalf ", "a bo"]
 
         static func bytes(_ text: Swift.String) -> [Byte] {
-            text.utf8.map { Byte(bitPattern: $0) }
+            [Byte](utf8: text)
         }
 
         fileprivate static func body(

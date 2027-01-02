@@ -16,9 +16,9 @@
             try Network.Endpoint(IETF.RFC.`9110`.Target(unchecked: address))
         }
 
-        static func text(_ bytes: [Byte]) -> Swift.String { Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self) }
+        static func text(_ bytes: [Byte]) -> Swift.String { Swift.String(decoding: bytes, as: UTF8.self) }
 
-        static func bytes(_ text: Swift.String) -> [Byte] { text.utf8.map { Byte(bitPattern: $0) } }
+        static func bytes(_ text: Swift.String) -> [Byte] { [Byte](utf8: text) }
 
         static func field(_ name: Swift.String, _ value: Swift.String) -> IETF.RFC.`9110`.Field {
             IETF.RFC.`9110`.Field(name: .init(unchecked: name), value: .init(unchecked: value))

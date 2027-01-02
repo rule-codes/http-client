@@ -33,7 +33,7 @@ import Testing
         }
     }
 
-    static func bytes(_ text: String) -> [Byte] { Array(text.utf8).map { Byte(bitPattern: $0) } }
+    static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
     static func request(
         _ method: IETF.RFC.`9110`.Method,

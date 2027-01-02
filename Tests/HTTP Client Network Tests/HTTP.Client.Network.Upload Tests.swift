@@ -14,7 +14,7 @@
         @Suite(.hang) struct Upload {
             typealias Local = HTTP.Client.Network.Integration.Local
 
-            static func bytes(_ text: Swift.String) -> [Byte] { text.utf8.map { Byte(bitPattern: $0) } }
+            static func bytes(_ text: Swift.String) -> [Byte] { [Byte](utf8: text) }
 
             static func post(
                 port: Int,

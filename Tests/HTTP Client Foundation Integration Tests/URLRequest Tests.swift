@@ -12,7 +12,7 @@ import Testing
 @Suite struct `URLRequest Tests` {
     static let base = URL(string: "http://stub.test")
 
-    static func bytes(_ text: String) -> [Byte] { text.utf8.map { Byte(bitPattern: $0) } }
+    static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
     static func field(_ name: String, in headers: IETF.RFC.`9110`.Message.Headers) -> String? {
         headers.first { "\($0.name)".lowercased() == name.lowercased() }.map { "\($0.value)" }

@@ -75,7 +75,7 @@
                                 IETF.RFC.`9110`.Message.Request(
                                     method: .post,
                                     target: IETF.RFC.`9110`.Target(unchecked: "http://127.0.0.1:\(port)/redirect"),
-                                    content: "sent-body".utf8.map { Byte(bitPattern: $0) }
+                                    content: [Byte](utf8: "sent-body")
                                 )
                             )
                         var received = ""
@@ -248,7 +248,7 @@
 
             @Test func `the largest limit and the longest timeout hold for a whole answer`() async throws {
                 try await Local.serve { port in
-                    let response = try await HTTP.Client.network(limit: Cardinal(UInt.max), timeout: .seconds(Int64.max))
+                    let response = try await HTTP.Client.network(limit: Cardinal.max, timeout: .seconds(Int64.max))
                         .send(Local.get(port: port, path: "/redirect"))
                     #expect(response.content.map(Local.text) == "moved")
                 }
@@ -258,7 +258,7 @@
                 static let large = 64 * 1024
 
                 static func text(_ bytes: [Byte]) -> Swift.String {
-                    Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
+                    Swift.String(decoding: bytes, as: UTF8.self)
                 }
 
                 static func get(
@@ -471,7 +471,7 @@
 
     extension Socket.Writer {
         mutating func send(_ octets: [UInt8]) async {
-            let bytes = octets.map(Byte.init(bitPattern:))
+            let bytes = [Byte](bitPatterns: octets)
             do throws(Socket.Failure) { try await write(bytes.span) } catch {}
         }
     }

@@ -16,10 +16,10 @@
         @Suite struct Integration {
             static let base = URL(string: "http://stub.test")
 
-            static func bytes(_ text: String) -> [Byte] { Array(text.utf8).map { Byte(bitPattern: $0) } }
+            static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
             static func text(_ bytes: [Byte]) -> String {
-                String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
+                String(decoding: bytes, as: UTF8.self)
             }
 
             static func field(_ name: String, in headers: IETF.RFC.`9110`.Message.Headers) -> String? {

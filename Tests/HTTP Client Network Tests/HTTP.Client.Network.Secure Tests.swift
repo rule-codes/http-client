@@ -105,7 +105,7 @@
             let port = try Self.port(output.fileHandleForReading)
             let target = IETF.RFC.`9110`.Target(unchecked: "https://127.0.0.1:\(port)/")
             let connection = try await Network.Connection.open(Network.Endpoint(target), sending: [], answering: .get, trusting: Self.root(in: folder))
-            let line = "unread\n".utf8.map { Byte(bitPattern: $0) }
+            let line = [Byte](utf8: "unread\n")
             kill(server.processIdentifier, SIGSTOP)
             #expect(await connection.sent(line, within: .seconds(50), clock: Clock.Test()))
             kill(server.processIdentifier, SIGKILL)

@@ -7,7 +7,7 @@ import Testing
 
 extension HTTP.Client.Streaming {
     @Suite struct Unit {
-        static func bytes(_ text: String) -> [Byte] { Array(text.utf8).map { Byte(bitPattern: $0) } }
+        static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
         static let request = IETF.RFC.`9110`.Message.Request<[Byte]>(
             method: .get,

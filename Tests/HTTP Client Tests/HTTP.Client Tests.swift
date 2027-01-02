@@ -22,11 +22,11 @@ extension HTTP.Client.Local {
                 IETF.RFC.`9110`.Message.Request(
                     method: .post,
                     target: IETF.RFC.`9110`.Target(unchecked: "/echo"),
-                    content: Array("abc".utf8).map { Byte(bitPattern: $0) }
+                    content: [Byte](utf8: "abc")
                 )
             )
             #expect(response.status.code == 200)
-            #expect(response.content.map { String(decoding: $0.map { $0.bitPattern }, as: UTF8.self) } == "cba")
+            #expect(response.content.map { String(decoding: $0, as: UTF8.self) } == "cba")
         }
     }
 }
@@ -34,7 +34,7 @@ extension HTTP.Client.Local {
 extension HTTP.Client {
     @Suite struct Bodies {
         @Test(.hang) func `a body of chunks, and a body wrapping it, give the chunks in order`() async throws {
-            let chunks = ["ab", "c"].map { $0.utf8.map { Byte(bitPattern: $0) } }
+            let chunks = ["ab", "c"].map { [Byte](bitPatterns: $0.utf8) }
             var given: [[Byte]] = []
             for try await chunk in HTTP.Client.Body(HTTP.Client.Body(chunks: chunks)) {
                 given.append(chunk)
@@ -51,8 +51,7 @@ extension HTTP.Client {
             .answered { request in
                 IETF.RFC.`9110`.Message.Response(
                     status: 200,
-                    content: ((request.headers[.authorization].first?.description ?? "none") + " " + (request.target.reference ?? ""))
-                        .utf8.map { Byte(bitPattern: $0) }
+                    content: [Byte](bitPatterns: ((request.headers[.authorization].first?.description ?? "none") + " " + (request.target.reference ?? "")).utf8)
                 )
             }
         }
@@ -60,7 +59,7 @@ extension HTTP.Client {
         static func sent(by client: HTTP.Client, to address: String) async throws -> String {
             let target = IETF.RFC.`3986`.URI(unchecked: address)
             let response = try await client.reaching(target).send(IETF.RFC.`9110`.Message.Request(method: .get, target: .resource(target)))
-            return String(decoding: (response.content ?? []).map(\.bitPattern), as: UTF8.self)
+            return String(decoding: response.content ?? [], as: UTF8.self)
         }
 
         static func keyed(_ client: HTTP.Client) -> HTTP.Client {

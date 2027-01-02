@@ -31,7 +31,7 @@ extension HTTP.Client.Wrappers {
             }
         }
 
-        static func bytes(_ text: String) -> [Byte] { Array(text.utf8).map { Byte(bitPattern: $0) } }
+        static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
     }
 
     final class Told: Sendable {

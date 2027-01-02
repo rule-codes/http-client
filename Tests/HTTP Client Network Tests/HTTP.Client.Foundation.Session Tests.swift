@@ -216,7 +216,7 @@
                 try await Self.serve { port in
                     let client = HTTP.Client.foundation(session: Self.session())
                     let known = try await client.stream(Self.request("/echo", port: port, method: .post, content: "hello"))
-                    #expect(known.content?.length == Cardinal(UInt(5)))
+                    #expect(known.content?.length == Cardinal(5))
                     #expect(await Local.read(known.content).bytes.count == 5)
                     let unknown = try await client.stream(Self.request("/chunked", port: port))
                     #expect(unknown.content?.length == nil)

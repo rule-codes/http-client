@@ -47,7 +47,7 @@
             .v4(IETF.RFC.`791`.IPv4.Address(Byte(bitPattern: a), Byte(bitPattern: b), Byte(bitPattern: c), Byte(bitPattern: d)))
         }
 
-        static func bytes(_ text: String) -> [Byte] { Array(text.utf8).map { Byte(bitPattern: $0) } }
+        static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
         static func page(
             _ body: String,
